@@ -14,8 +14,8 @@ describe('moteur d’affectation — analyse (§8.1 à §8.4)', () => {
     const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [makeEmployee()], cats);
     expect(analysis.blockingReason).toBeUndefined();
     expect(analysis.suggestions.length).toBeGreaterThan(0);
-    expect(analysis.suggestions[0].bay.id).toBe('bay-1');
-    expect(workerCoversSkills(analysis.suggestions[0].workers, analysis.requiredServiceIds)).toBe(true);
+    expect(analysis.suggestions[0]!.bay.id).toBe('bay-1');
+    expect(workerCoversSkills(analysis.suggestions[0]!.workers, analysis.requiredServiceIds)).toBe(true);
   });
 
   it('écarte une baie trop petite pour le gabarit du véhicule', () => {

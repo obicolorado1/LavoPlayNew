@@ -80,7 +80,7 @@ export function DispatchCenterView({ onToast }: DispatchCenterViewProps) {
       sug.bay.id,
       sug.workers.map((w) => w.id),
       'ASSISTED',
-      sug.reasons[0],
+      sug.reasons[0] ?? '',
     );
   };
 

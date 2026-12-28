@@ -106,7 +106,7 @@ export function QueueOrderCard({
               }`}
             >
               {canAssign
-                ? `Ressources prêtes : ${analysis.suggestions[0].bay.name} + ${analysis.suggestions[0].workers.map((w) => w.firstName).join(', ')}`
+                ? `Ressources prêtes : ${analysis.suggestions[0]!.bay.name} + ${analysis.suggestions[0]!.workers.map((w) => w.firstName).join(', ')}`
                 : analysis.blockingReason || 'En attente de ressources'}
             </p>
           </div>

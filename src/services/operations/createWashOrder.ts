@@ -8,7 +8,7 @@ export interface CreateWashOrderInput {
   stationId: string;
   userId: string;
   userName: string;
-  customerId?: string;
+  customerId?: string | undefined;
   customerName: string;
   customerPhone: string;
   vehicleCategoryId: string;

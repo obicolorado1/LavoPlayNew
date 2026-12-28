@@ -5,7 +5,7 @@ import { type ServiceItem, type ServicePackage, type VehicleSizeClass, type Wash
 
 export async function saveVehicleCategory(
   stationId: string,
-  input: { id?: string; name: string; description?: string; sizeClass: VehicleSizeClass; sortOrder: number; isActive: boolean },
+  input: { id?: string; name: string; description?: string | undefined; sizeClass: VehicleSizeClass; sortOrder: number; isActive: boolean },
 ): Promise<string> {
   const id = input.id || makeId('vc');
   const ref = doc(db, 'stations', stationId, 'vehicleCategories', id);
@@ -31,7 +31,7 @@ export async function saveVehicleCategory(
 
 export async function saveServiceCategory(
   stationId: string,
-  input: { id?: string; name: string; description?: string; color: string; sortOrder: number; isActive: boolean },
+  input: { id?: string; name: string; description?: string | undefined; color: string; sortOrder: number; isActive: boolean },
 ): Promise<string> {
   const id = input.id || makeId('sc');
   const ref = doc(db, 'stations', stationId, 'serviceCategories', id);
@@ -57,7 +57,7 @@ export async function saveServiceCategory(
 
 export async function saveServiceItem(
   stationId: string,
-  input: Omit<ServiceItem, 'id'> & { id?: string },
+  input: Omit<ServiceItem, 'id'> & { id?: string | undefined },
 ): Promise<string> {
   const id = input.id || makeId('srv');
   const ref = doc(db, 'stations', stationId, 'services', id);
@@ -91,7 +91,7 @@ export async function saveServiceItem(
 
 export async function saveServicePackage(
   stationId: string,
-  input: Omit<ServicePackage, 'id'> & { id?: string },
+  input: Omit<ServicePackage, 'id'> & { id?: string | undefined },
 ): Promise<string> {
   const id = input.id || makeId('pkg');
   const ref = doc(db, 'stations', stationId, 'packages', id);

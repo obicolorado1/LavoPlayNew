@@ -54,7 +54,7 @@ export async function assignOrderResourcesAtomic(input: AssignResourcesInput): P
 
       for (let i = 0; i < workerSnaps.length; i++) {
         const ws = workerSnaps[i];
-        if (!ws.exists()) throw new Error('Laveur introuvable.');
+        if (!ws || !ws.exists()) throw new Error('Laveur introuvable.');
         const wd = ws.data();
         if (!wd.isActive || ['BREAK', 'ABSENT', 'OFFLINE'].includes(wd.status)) {
           throw new Error(`${wd.firstName} n’est plus disponible.`);

@@ -51,7 +51,7 @@ export async function saveBay(
   input: Pick<
     Bay,
     'name' | 'code' | 'description' | 'vehicleSizeLimit' | 'isActive' | 'compatibleServiceCategoryIds' | 'compatibleVehicleCategoryIds' | 'equipmentLabel'
-  > & { id?: string; status?: BayStatus },
+  > & { id?: string | undefined; status?: BayStatus | undefined },
 ): Promise<string> {
   const id = input.id || makeId('bay');
   const ref = doc(db, 'stations', stationId, 'bays', id);

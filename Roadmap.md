@@ -3018,9 +3018,12 @@ station, puis clôture de la Phase 8 avant les Phases 9-10.
 **Correctif post-Phase 10 (2026-12-28) :** anomalie **A4 soldée** —
 `"strict": true` activé dans `tsconfig.json` (le code passait déjà
 `--strict` sans aucune erreur) ; lint/tests/build re-vérifiés ✅.
-Les deux flags bonus (`noUncheckedIndexedAccess`,
-`exactOptionalPropertyTypes`) coûteraient 59 corrections : passe
-dédiée si souhaité.
+Dans la foulée (choix explicite), les 59 erreurs des deux flags bonus
+(`noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`) ont été
+corrigées et les flags **activés** : élargissements `| undefined` des
+types d'entrée dont les implémentations traitent déjà l'absence,
+gardes aux accès indexés, aucun changement de comportement.
+Lint ✅ / tests 58/58 ✅ / build ✅.
 
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,

@@ -64,9 +64,9 @@ describe('file d’attente (§7)', () => {
   it('signale le retard selon le seuil configurable et estime un démarrage (>= 0)', () => {
     const late = makeOrder({ arrivalAtMs: NOW - 30 * 60_000 });
     const views = buildQueueViews([late], [makeBay()], [makeEmployee()], 20, NOW);
-    expect(views[0].waitMinutes).toBe(30);
-    expect(views[0].isLate).toBe(true);
-    expect(views[0].estimatedStartMinutes).toBeGreaterThanOrEqual(0);
+    expect(views[0]!.waitMinutes).toBe(30);
+    expect(views[0]!.isLate).toBe(true);
+    expect(views[0]!.estimatedStartMinutes).toBeGreaterThanOrEqual(0);
   });
 });
 

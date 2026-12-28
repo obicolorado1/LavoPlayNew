@@ -5,7 +5,7 @@ import type { Customer, Vehicle, VehicleSizeClass } from '../types/domain';
 
 export async function saveCustomer(
   stationId: string,
-  input: Omit<Customer, 'id' | 'visitCount'> & { id?: string; visitCount?: number },
+  input: Omit<Customer, 'id' | 'visitCount'> & { id?: string | undefined; visitCount?: number | undefined },
 ): Promise<string> {
   const id = input.id || makeId('cli');
   const ref = doc(db, 'stations', stationId, 'customers', id);

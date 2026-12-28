@@ -4,7 +4,7 @@ import type { OrderServiceSnapshot, PriorityLevel } from '../types/domain';
 export interface PendingWashDraft {
   idempotencyKey: string;
   stationId: string;
-  customerId?: string;
+  customerId?: string | undefined;
   customerName: string;
   customerPhone: string;
   vehicleCategoryId: string;

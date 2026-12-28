@@ -149,9 +149,14 @@ permet de vérifier les documents créés). Points d'attention :
   `"strict": true` activé dans `tsconfig.json`. Le code passait déjà
   `--strict` avec zéro erreur (les découpages typés des Phases 1–8
   avaient rendu le typage explicite partout) ; lint re-vérifié ✅.
-  Restent possibles plus tard, sur la même logique : 
-  `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`
-  (59 erreurs mesurées — une passe dédiée suffirait).
+  Même jour, passe bonus sur choix explicite : les 59 erreurs de
+  `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` ont été
+  corrigées (élargissements `| undefined` des seuls types d'entrée
+  dont les implémentations traitent déjà l'`undefined` comme absent,
+  gardes honnêtes aux accès indexés, `?? null`/`?? false` aux
+  coalescences) et les deux flags sont désormais **activés** dans
+  `tsconfig.json` — lint vert, tests 58/58, build OK. Aucun
+  changement de comportement.
 - **A6 (P1)** — modèle : `vehicleId` toujours `''`, pas de compétences
   fines / quarts / équipements de baie structurés (choix assumé Phase 3).
 - **Action externe toujours requise** :
@@ -163,7 +168,7 @@ permet de vérifier les documents créés). Points d'attention :
 
 Phases **0 à 10 bouclées côté sandbox** : lint ✅, tests 58/58 ✅,
 build ✅ (précache 58), zéro fichier > 230 l., dépendances nettoyées et
-épinglées, lockfile versionné, TypeScript `strict` activé (A4 soldée),
+épinglées, lockfile versionné, TypeScript `strict` + flags bonus activés (A4 soldée),
 émulateur prêt à brancher. Les seuls
 restes sont des actions poste local / externes : rejeu émulateur (§3)
 et déploiement des règles Firestore.

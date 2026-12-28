@@ -8,7 +8,7 @@ export async function saveEmployee(
   input: Pick<
     Employee,
     'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'maxConcurrentAssignments' | 'isActive'
-  > & { id?: string; status?: EmployeeStatus },
+  > & { id?: string | undefined; status?: EmployeeStatus | undefined },
 ): Promise<string> {
   const id = input.id || makeId('emp');
   const ref = doc(db, 'stations', stationId, 'employees', id);

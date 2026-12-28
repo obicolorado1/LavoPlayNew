@@ -83,7 +83,9 @@ export function analyzeOrderAllocation(
     }
     if (current.length >= targetMax) return;
     for (let i = startIdx; i < teamPool.length; i++) {
-      current.push(teamPool[i]);
+      const worker = teamPool[i];
+      if (!worker) continue;
+      current.push(worker);
       buildCombos(i + 1, current);
       current.pop();
     }
@@ -96,7 +98,11 @@ export function analyzeOrderAllocation(
     for (let i = 0; i < teamPool.length - 2 && candidateTeams.length < 6; i++) {
       for (let j = i + 1; j < teamPool.length - 1 && candidateTeams.length < 6; j++) {
         for (let k = j + 1; k < teamPool.length && candidateTeams.length < 6; k++) {
-          const team = [teamPool[i], teamPool[j], teamPool[k]];
+          const wA = teamPool[i];
+          const wB = teamPool[j];
+          const wC = teamPool[k];
+          if (!wA || !wB || !wC) continue;
+          const team = [wA, wB, wC];
           if (workerCoversSkills(team, requiredServiceIds)) {
             candidateTeams.push(team);
           }
@@ -151,7 +157,7 @@ export function analyzeOrderAllocation(
       const reasons: string[] = [
         `${bay.name} compatible ${order.vehicleCategoryName}`,
         workers.length === 1
-          ? `${workers[0].firstName} couvre toutes les compétences`
+          ? `${workers[0]!.firstName} couvre toutes les compétences`
           : `Équipe de ${workers.length} laveurs complémentaire`,
       ];
       if (bayRank === vehRank) {

@@ -10,7 +10,7 @@ export async function transitionWashOrderAtomic(params: {
   targetStatus: WashOrderStatus;
   userId: string;
   userName: string;
-  note?: string;
+  note?: string | undefined;
 }): Promise<void> {
   const orderRef = doc(db, 'stations', params.stationId, 'washOrders', params.orderId);
   const eventRef = doc(

@@ -11,8 +11,8 @@ export interface RecordPaymentInput {
   amountXof: number;
   paymentMethod: PaymentMethod;
   reference?: string;
-  cashSessionId?: string;
-  legacySessionBreakdown?: LegacyMethodBreakdown;
+  cashSessionId?: string | undefined;
+  legacySessionBreakdown?: LegacyMethodBreakdown | undefined;
   userId: string;
   userName: string;
 }

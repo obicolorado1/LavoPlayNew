@@ -46,11 +46,14 @@ export async function syncPendingDraftsNow(
     for (const draft of selected) {
       const attempts = draft.attempts + 1;
       try {
-        await offlineDb.pendingDrafts.update(draft.idempotencyKey, {
-          syncStatus: 'SYNCING',
-          attempts,
-          nextAttemptAtMs: undefined,
-        });
+        await offlineDb.pendingDrafts
+          .where('idempotencyKey')
+          .equals(draft.idempotencyKey)
+          .modify((d) => {
+            d.syncStatus = 'SYNCING';
+            d.attempts = attempts;
+            delete d.nextAttemptAtMs;
+          });
         await createWashOrderAtomic({
           stationId: activeStationId,
           userId: user.uid,

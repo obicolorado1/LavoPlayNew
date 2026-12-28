@@ -18,7 +18,7 @@ export function useNewWashWizard({
   onCreated,
 }: {
   onClose: () => void;
-  onCreated?: (ticketInfo: string) => void;
+  onCreated?: ((ticketInfo: string) => void) | undefined;
 }) {
   const { user, actorDisplayName, activeStationId } = useAuth();
   const { serviceCategories, customers, refreshPendingDrafts } = useStationData();

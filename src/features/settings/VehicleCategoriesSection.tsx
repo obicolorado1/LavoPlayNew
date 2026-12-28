@@ -20,9 +20,14 @@ export function VehicleCategoriesSection({ onToast }: { onToast: (msg: string) =
     const idx = sorted.findIndex((c) => c.id === id);
     const target = idx + dir;
     if (idx < 0 || target < 0 || target >= sorted.length) return;
-    [sorted[idx], sorted[target]] = [sorted[target], sorted[idx]];
+    const movingCat = sorted[idx];
+    const targetCat = sorted[target];
+    if (!movingCat || !targetCat) return;
+    sorted[idx] = targetCat;
+    sorted[target] = movingCat;
     for (let i = 0; i < sorted.length; i++) {
       const c = sorted[i];
+      if (!c) continue;
       if (c.sortOrder !== i + 1) {
         await saveVehicleCategory(activeStationId, {
           id: c.id,

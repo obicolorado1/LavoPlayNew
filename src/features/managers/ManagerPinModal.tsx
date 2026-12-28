@@ -41,7 +41,8 @@ export function ManagerPinModal({ open, onClose, onUnlocked }: ManagerPinModalPr
       setPin('');
       setError('');
       if (activeManagers.length === 1) {
-        setSelectedManagerId(activeManagers[0].id);
+        const onlyManager = activeManagers[0];
+        if (onlyManager) setSelectedManagerId(onlyManager.id);
       } else if (selectedManagerId && !activeManagers.some((m) => m.id === selectedManagerId)) {
         setSelectedManagerId('');
       }

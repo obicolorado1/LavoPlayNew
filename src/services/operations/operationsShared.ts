@@ -28,9 +28,9 @@ export interface AssignResourcesInput {
   bayId: string;
   workerIds: string[];
   allocationMode: AllocationMode;
-  reason?: string;
+  reason?: string | undefined;
   /** Dérogation §8.5 : motif obligatoire (≥ 8 car.) pour forcer une incompatibilité dérogable. */
-  overrideReason?: string;
+  overrideReason?: string | undefined;
   userId: string;
   userName: string;
 }

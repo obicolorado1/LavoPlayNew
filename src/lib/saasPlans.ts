@@ -124,13 +124,13 @@ export function getStationCreationAllowance(
       allowed: false,
       ownedCount: ownedStations.length,
       maxAllowed: 0,
-      bestPlanName: getEffectiveLimits(ownedStations[0]).planName,
+      bestPlanName: getEffectiveLimits(ownedStations[0] ?? null).planName,
       reason:
         'Votre abonnement existant est expiré ou suspendu. Régularisez votre station actuelle avant d’en créer une nouvelle.',
     };
   }
 
-  let bestLimits = getEffectiveLimits(activeOwned[0]);
+  let bestLimits = getEffectiveLimits(activeOwned[0] ?? null);
   for (const st of activeOwned.slice(1)) {
     const lim = getEffectiveLimits(st);
     if (lim.maxStations > bestLimits.maxStations) {

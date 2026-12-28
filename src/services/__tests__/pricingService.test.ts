@@ -15,7 +15,9 @@ describe('tarification par catégorie (§4.4/§4.6)', () => {
 
   it('retombe sur le prix de base pour une catégorie sans tarif spécifique', () => {
     expect(resolveServicePrice(makeService(), 'vc-berline')).toBe(2000);
-    expect(resolveServicePrice(makeService({ pricesByCategory: undefined }), 'vc-suv')).toBe(2000);
+    const sansTarifs = makeService();
+    delete sansTarifs.pricesByCategory;
+    expect(resolveServicePrice(sansTarifs, 'vc-suv')).toBe(2000);
   });
 
   it('ignore un tarif négatif (repli sur le prix de base)', () => {
@@ -58,12 +60,12 @@ describe('construction des snapshots de commande (§4.6)', () => {
       selectedOptionKeys: ['srv-ext:opt-1'],
     });
     expect(snaps).toHaveLength(1);
-    expect(snaps[0].unitPriceXof).toBe(2500);
-    expect(snaps[0].subtotalXof).toBe(3500);
-    expect(snaps[0].durationMinutes).toBe(30);
-    expect(snaps[0].categoryName).toBe('Extérieur');
-    expect(snaps[0].compatibleVehicleCategoryIds).toEqual(['vc-suv', 'vc-berline']);
-    expect(snaps[0].compatibleVehicleCategoryIds).not.toBe(srv.compatibleVehicleCategoryIds);
+    expect(snaps[0]!.unitPriceXof).toBe(2500);
+    expect(snaps[0]!.subtotalXof).toBe(3500);
+    expect(snaps[0]!.durationMinutes).toBe(30);
+    expect(snaps[0]!.categoryName).toBe('Extérieur');
+    expect(snaps[0]!.compatibleVehicleCategoryIds).toEqual(['vc-suv', 'vc-berline']);
+    expect(snaps[0]!.compatibleVehicleCategoryIds).not.toBe(srv.compatibleVehicleCategoryIds);
   });
 
   it('exclut les prestations incompatibles avec la catégorie choisie', () => {
@@ -87,8 +89,8 @@ describe('construction des snapshots de commande (§4.6)', () => {
     });
     srv.basePriceXof = 9999;
     srv.pricesByCategory = { 'vc-suv': 8888 };
-    expect(snaps[0].unitPriceXof).toBe(2500);
-    expect(snaps[0].subtotalXof).toBe(2500);
+    expect(snaps[0]!.unitPriceXof).toBe(2500);
+    expect(snaps[0]!.subtotalXof).toBe(2500);
   });
 });
 

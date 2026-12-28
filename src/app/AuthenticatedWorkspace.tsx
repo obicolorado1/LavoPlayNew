@@ -61,8 +61,9 @@ export function AuthenticatedWorkspace() {
       if (isManagerMode && item.requiredPermission && !can(item.requiredPermission)) return false;
       return true;
     });
-    if (allowed.length > 0 && !allowed.some((i) => i.id === activeTab)) {
-      setActiveTab(allowed[0].id);
+    const firstAllowed = allowed[0];
+    if (firstAllowed && !allowed.some((i) => i.id === activeTab)) {
+      setActiveTab(firstAllowed.id);
     }
   }, [activeTab, can, isManagerMode, role]);
 

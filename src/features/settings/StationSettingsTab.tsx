@@ -27,9 +27,10 @@ export function StationSettingsTab({ onToast }: { onToast: (msg: string) => void
     e.preventDefault();
     if (!activeStationId) return;
     setSaving(true);
+    const resolvedName = name || station?.name;
     try {
       await updateStationSettings(activeStationId, {
-        name: name || station?.name,
+        ...(resolvedName ? { name: resolvedName } : {}),
         city,
         commune,
         address,

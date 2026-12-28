@@ -9,7 +9,7 @@ export interface SubmitWashOrderInput {
   stationId: string;
   userId: string;
   userName: string;
-  customerId?: string;
+  customerId?: string | undefined;
   customerName: string;
   customerPhone: string;
   vehicleCategoryId: string;
@@ -92,6 +92,6 @@ export async function submitWashOrder(
     kind: 'created',
     ticketNumber: res.ticketNumber,
     queueSequence: res.queueSequence,
-    deduplicated: res.deduplicated,
+    deduplicated: res.deduplicated ?? false,
   };
 }

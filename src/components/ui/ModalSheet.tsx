@@ -7,7 +7,7 @@ interface ModalSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   maxWidthClass?: string;
   children: ReactNode;
   footer?: ReactNode;
