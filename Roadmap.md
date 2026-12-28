@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (3 passes) | 2026-12-28 — + stationRepository/domain découpés ; reste 27 fichiers > 230 l. (StationDataContext en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (3 passes) | 2026-12-28 — + contexte station découpé (abonnements extraits) ; reste 27 fichiers > 230 l. (WashOrderDetailModal en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2663,3 +2663,23 @@ si Java disponible).
 
 **Prochaine étape :** contexte station et modale de détail, puis
 Phases 9-10 (PWA/sync, QA complète dont émulateur si Java disponible).
+
+## Phase 8 — 3e passe, suite (2026-12-28) : contexte station
+
+- `StationDataContext.tsx` 495 l. → 236 l. : les ~16 abonnements
+  `onSnapshot` sont extraits tels quels dans `stationSubscriptions.ts`
+  (cœur + casts admin, 202), `stationCatalogSubscriptions.ts` (69) et
+  `stationOperationsSubscriptions.ts` (92) ; hydratation cache dans
+  `stationCacheHydration.ts` (56), synchro des brouillons dans
+  `pendingDraftsSync.ts` (77). Le provider garde états, reset et
+  composition — mêmes dépendances d'effet, même nettoyage.
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  (Le fichier provider reste à 236 l. : les 20 `useState` et l'objet
+  valeur y sont par nature.)
+
+**Reste de la Phase 8** : `WashOrderDetailModal` (470), puis la queue
+longue (439 → 230 l. : onglets paramètres, billing, auth, file,
+allocation, dashboard, admin, équipe, contexte auth…).
+
+**Prochaine étape :** modale de détail de commande, puis Phases 9-10
+(PWA/sync, QA complète dont émulateur si Java disponible).
