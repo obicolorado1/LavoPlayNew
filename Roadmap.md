@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (8 passes) | 2026-12-28 — + tableau de bord et console admin découpés ; reste 15 fichiers > 230 l. (ServiceEditorModal en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (9 passes) | 2026-12-28 — + éditeur de prestation et vue équipe découpés ; reste 13 fichiers > 230 l. (App.tsx en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2809,3 +2809,25 @@ StationDataContext (236).
 
 **Prochaine étape :** éditeur de service et vue équipe, puis App/Auth
 et le reste, avant les Phases 9-10 (PWA/sync, QA complète).
+
+## Phase 8 — 9e passe (2026-12-28) : prestation et équipe
+
+- `ServiceEditorModal.tsx` 349 l. → 204 l. (amorçage à l'ouverture,
+  enregistrement et handlers tarifs/compatibilités/options inchangés)
+  + `ServiceIdentityFields` (121), `ServicePricingFields` (41),
+  `ServiceCompatibilityFields` (51), `ServiceOptionsFields` (90).
+- `TeamView.tsx` 346 l. → 149 l. (quota laveurs, CRUD et statuts
+  inchangés) + `TeamHeader` (96, compteurs et onglets),
+  `WashersGrid` (91, cartes laveurs), `EmployeeEditorModal` (155,
+  formulaire création/édition avec photo et compétences).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 15 → 13.
+
+**Reste de la Phase 8** : App.tsx (334), AuthContext (327),
+StationOnboarding (314), BaysView (308), ManagerPinModal (287),
+DispatchCenterView (274), CustomersView (274), TeamAccessTab (272),
+WebmasterSupportTab (271), MessagesView (264), CashRegisterView (256),
+BaysSettingsTab (245), StationDataContext (236).
+
+**Prochaine étape :** App.tsx et contexte d'authentification, puis le
+reste des vues, avant les Phases 9-10 (PWA/sync, QA complète).
