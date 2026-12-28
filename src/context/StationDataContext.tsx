@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { offlineDb, type PendingWashDraft } from '../lib/offlineDb';
 import type {
   AuditLogEntry,
@@ -25,35 +25,9 @@ import { hydrateStationCache } from './stationCacheHydration';
 import { subscribeStationCatalog } from './stationCatalogSubscriptions';
 import { subscribeStationOperations } from './stationOperationsSubscriptions';
 import { subscribeStationCore, type StationSubscriptionParams } from './stationSubscriptions';
+import { StationDataContext } from './stationDataContext';
 
-interface StationDataContextValue {
-  station: Station | null;
-  members: StationMember[];
-  managers: StationManager[];
-  internalMessages: ChatMessage[];
-  supportThread: SupportThread | null;
-  supportMessages: ChatMessage[];
-  invoices: InvoiceRecord[];
-  auditLogs: AuditLogEntry[];
-  vehicleCategories: VehicleCategory[];
-  serviceCategories: ServiceCategory[];
-  services: ServiceItem[];
-  packages: ServicePackage[];
-  bays: Bay[];
-  employees: Employee[];
-  customers: Customer[];
-  washOrders: WashOrder[];
-  payments: Payment[];
-  cashSessions: CashSession[];
-  activeCashSession: CashSession | null;
-  pendingDrafts: PendingWashDraft[];
-  loading: boolean;
-  syncingDrafts: boolean;
-  refreshPendingDrafts: () => Promise<void>;
-  syncPendingDrafts: () => Promise<{ synced: number; failed: number }>;
-}
-
-const StationDataContext = createContext<StationDataContextValue | null>(null);
+export { useStationData, type StationDataContextValue } from './stationDataContext';
 
 /**
  * Abonnement temps réel aux données de la station active.
@@ -61,7 +35,8 @@ const StationDataContext = createContext<StationDataContextValue | null>(null);
  * (cœur), `stationCatalogSubscriptions.ts` et
  * `stationOperationsSubscriptions.ts` ; l'hydratation cache vit dans
  * `stationCacheHydration.ts` et la synchro des brouillons dans
- * `pendingDraftsSync.ts` (Phase 8). Comportement inchangé.
+ * `pendingDraftsSync.ts` (Phase 8). Le contrat du contexte vit dans
+ * `stationDataContext.ts`. Comportement inchangé.
  */
 export function StationDataProvider({ children }: { children: ReactNode }) {
   const {
@@ -227,10 +202,4 @@ export function StationDataProvider({ children }: { children: ReactNode }) {
       {children}
     </StationDataContext.Provider>
   );
-}
-
-export function useStationData() {
-  const ctx = useContext(StationDataContext);
-  if (!ctx) throw new Error('useStationData must be used inside StationDataProvider');
-  return ctx;
 }

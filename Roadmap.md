@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (13 passes) | 2026-12-28 — + accès équipe, support webmaster et messagerie découpés ; reste 3 fichiers > 230 l. (CashRegisterView en tête) |
+| 8 | Design system et UI/UX | ✅ Terminée (14 passes) | 2026-12-28 — zéro fichier > 230 l. (plus gros : 228 l.) ; émulateur Phase 5 renvoyé à la Phase 10 |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2930,3 +2930,34 @@ dernières vues avant les Phases 9-10 (PWA/sync, QA complète).
 
 **Prochaine étape :** caisse, paramètres des baies et fin du contexte
 station, puis clôture de la Phase 8 avant les Phases 9-10.
+
+## Phase 8 — 14e passe (2026-12-28) : caisse, baies, contexte station
+
+- `CashRegisterView.tsx` 256 l. → 226 l. : dérivations du détail
+  (paiements du jour, portée session/journée, totaux par moyen)
+  extraites dans le hook `useCashBreakdown.ts` ; sessions,
+  encaissements et reçus inchangés.
+- `BaysSettingsTab.tsx` 245 l. → 133 l. (quota, gabarits et
+  compatibilités inchangés) + `BaysList` (36), `BayEditorModal` (177).
+- `StationDataContext.tsx` 236 l. → 205 l. : contrat (interface +
+  contexte + `useStationData`) extrait dans `stationDataContext.ts`,
+  réexporté depuis l'ancien module pour compatibilité des imports ;
+  abonnements et hydratation inchangés.
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 3 → **0** (plus gros fichier du dépôt :
+  228 l.).
+
+## ✅ Phase 8 terminée (2026-12-28)
+
+- Critère de taille soldé : **0 fichier > 230 lignes** dans `src/`,
+  contre 34 au départ de la phase. Toutes les vues, modales,
+  contextes et repositories sont découpés en composants/fichiers
+  ciblés ; le code-splitting lazy et le précache PWA restent complets
+  (58 entrées).
+- Reste ouvert, hors périmètre fichiers : le rejeu émulateur de la
+  Phase 5 (Java absent du sandbox — intégré à la Phase 10) et le
+  déploiement `firebase deploy --only firestore:rules` (action
+  externe, inchangée).
+
+**Prochaine étape :** Phase 9 (PWA/sync offline renforcée), puis
+Phase 10 (QA complète + émulateur si Java disponible).

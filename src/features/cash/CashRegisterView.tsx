@@ -7,22 +7,23 @@ import {
   openCashSession,
   recordPaymentAtomic,
 } from '../../services/financeRepository';
-import { PAYMENT_METHOD_LABEL } from '../../services/washWorkflowService';
 import type { Payment, PaymentMethod, WashOrder } from '../../types/domain';
 import { CashSessionCard } from './CashSessionCard';
 import { ClosedSessionsHistory } from './ClosedSessionsHistory';
 import { CollectPaymentModal } from './CollectPaymentModal';
 import { CloseSessionModal } from './CloseSessionModal';
 import { formatVariance } from './cashFormat';
-import { MethodBreakdown, type MethodTotal } from './MethodBreakdown';
+import { MethodBreakdown } from './MethodBreakdown';
 import { PendingOrdersList } from './PendingOrdersList';
 import { ReceiptPreviewModal } from './ReceiptPreviewModal';
 import { ReceiptsHistory } from './ReceiptsHistory';
+import { useCashBreakdown } from './useCashBreakdown';
 
 /**
- * Caisse & encaissements : pilote les sessions (ouverture/clôture, écart),
+ * Caisse &amp; encaissements : pilote les sessions (ouverture/clôture, écart),
  * les encaissements de dossiers et l'émission de reçus. Les sections
- * d'affichage vivent dans des composants dédiés du même dossier (Phase 8).
+ * d'affichage vivent dans des composants dédiés du même dossier et les
+ * dérivations de détail dans useCashBreakdown (Phase 8).
  */
 export function CashRegisterView({ onToast }: { onToast: (msg: string) => void }) {
   const { user, actorDisplayName, activeStationId } = useAuth();
@@ -49,14 +50,8 @@ export function CashRegisterView({ onToast }: { onToast: (msg: string) => void }
     [activeCashSession, payments],
   );
 
-  const todayPayments = useMemo(() => {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const startMs = startOfToday.getTime();
-    return payments.filter((p) => p.paidAtMs >= startMs);
-  }, [payments]);
-
-  const effectiveScope: 'session' | 'today' = activeCashSession ? breakdownScope : 'today';
+  const { todayPayments, effectiveScope, methodTotals, breakdownTotalXof, breakdownNonCashXof } =
+    useCashBreakdown(activeCashSession, activeBreakdown, payments, breakdownScope);
 
   const handleOpenSession = async () => {
     if (!activeStationId || !user) return;
@@ -133,31 +128,6 @@ export function CashRegisterView({ onToast }: { onToast: (msg: string) => void }
     (sum, o) => sum + Math.max(0, o.totalXof - o.amountPaidXof),
     0,
   );
-
-  const methodTotals: MethodTotal[] = (['CASH', 'MOBILE_MONEY', 'CARD'] as PaymentMethod[]).map(
-    (method) => {
-      let amount = 0;
-      if (effectiveScope === 'session' && activeBreakdown) {
-        if (method === 'CASH') amount = activeBreakdown.cashXof;
-        else if (method === 'MOBILE_MONEY') amount = activeBreakdown.mobileMoneyXof;
-        else amount = activeBreakdown.cardXof;
-      } else {
-        amount = todayPayments
-          .filter((p) => p.paymentMethod === method)
-          .reduce((sum, p) => sum + p.amountXof, 0);
-      }
-      return {
-        method,
-        label: PAYMENT_METHOD_LABEL[method],
-        isPhysicalCash: method === 'CASH',
-        amount,
-      };
-    },
-  );
-
-  const breakdownTotalXof = methodTotals.reduce((sum, m) => sum + m.amount, 0);
-  const breakdownCashXof = methodTotals.find((m) => m.method === 'CASH')?.amount ?? 0;
-  const breakdownNonCashXof = breakdownTotalXof - breakdownCashXof;
 
   const liveVarianceXof = activeBreakdown ? closingInput - activeBreakdown.expectedCashXof : 0;
 
