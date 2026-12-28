@@ -145,9 +145,13 @@ permet de vérifier les documents créés). Points d'attention :
 ## 4. Anomalies restantes (inchangées, tracées dans l'audit Phase 0)
 
 - **A2** — rejeu émulateur + E2E navigateur : ⬶ cette section 3 (poste Java requis).
-- **A4 (P1)** — TypeScript non-strict : `lint` = `tsc --noEmit` sans
-  `strict` ; durcissement possible en projet séparé (beaucoup de
-  cascades `undefined` à traiter).
+- **A4 (P1)** — ✅ **Résolu le 2026-12-28 (post-Phase 10)** :
+  `"strict": true` activé dans `tsconfig.json`. Le code passait déjà
+  `--strict` avec zéro erreur (les découpages typés des Phases 1–8
+  avaient rendu le typage explicite partout) ; lint re-vérifié ✅.
+  Restent possibles plus tard, sur la même logique : 
+  `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`
+  (59 erreurs mesurées — une passe dédiée suffirait).
 - **A6 (P1)** — modèle : `vehicleId` toujours `''`, pas de compétences
   fines / quarts / équipements de baie structurés (choix assumé Phase 3).
 - **Action externe toujours requise** :
@@ -159,6 +163,7 @@ permet de vérifier les documents créés). Points d'attention :
 
 Phases **0 à 10 bouclées côté sandbox** : lint ✅, tests 58/58 ✅,
 build ✅ (précache 58), zéro fichier > 230 l., dépendances nettoyées et
-épinglées, lockfile versionné, émulateur prêt à brancher. Les seuls
+épinglées, lockfile versionné, TypeScript `strict` activé (A4 soldée),
+émulateur prêt à brancher. Les seuls
 restes sont des actions poste local / externes : rejeu émulateur (§3)
 et déploiement des règles Firestore.
