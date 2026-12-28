@@ -94,6 +94,24 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          // Chunks vendors stables : cache long terme côté navigateur/PWA,
+          // et le chunk applicatif reste petit quand les vues sont lazy-loadées.
+          // (Forme fonction requise par les types Rolldown de Vite 8.)
+          manualChunks: (id: string) => {
+            if (id.includes('node_modules/firebase/') || id.includes('node_modules/@firebase/')) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('node_modules/recharts/')) {
+              return 'vendor-charts';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },

@@ -1,28 +1,69 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { NAV_ITEMS, type NavTabId } from './components/layout/NavConfig';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StationDataProvider, useStationData } from './context/StationDataContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { WebmasterPortal } from './features/admin/WebmasterPortal';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { BaysView } from './features/bays/BaysView';
-import { BillingView } from './features/billing/BillingView';
-import { CashRegisterView } from './features/cash/CashRegisterView';
-import { CustomersView } from './features/customers/CustomersView';
-import { DashboardView } from './features/dashboard/DashboardView';
-import { DispatchCenterView } from './features/dispatch/DispatchCenterView';
-import { ManagerPinModal } from './features/managers/ManagerPinModal';
-import { MessagesView } from './features/messages/MessagesView';
-import { NewWashWizard } from './features/new-wash/NewWashWizard';
-import { StationOnboarding } from './features/onboarding/StationOnboarding';
-import { AllocationModal } from './features/queue/AllocationModal';
-import { QueueView } from './features/queue/QueueView';
-import { SettingsView } from './features/settings/SettingsView';
-import { TeamView } from './features/team/TeamView';
-import { WashOrderDetailModal } from './features/wash-orders/WashOrderDetailModal';
+
+// Vues et modales chargées à la demande (React.lazy) : le chunk initial ne
+// contient que le shell, l'auth et le contexte station. Les chunks lazy sont
+// toujours précachés par le service worker (workbox globPatterns), donc le
+// hors-ligne reste complet après la première installation.
+const WebmasterPortal = lazy(() =>
+  import('./features/admin/WebmasterPortal').then((m) => ({ default: m.WebmasterPortal })),
+);
+const StationOnboarding = lazy(() =>
+  import('./features/onboarding/StationOnboarding').then((m) => ({
+    default: m.StationOnboarding,
+  })),
+);
+const DashboardView = lazy(() =>
+  import('./features/dashboard/DashboardView').then((m) => ({ default: m.DashboardView })),
+);
+const QueueView = lazy(() =>
+  import('./features/queue/QueueView').then((m) => ({ default: m.QueueView })),
+);
+const DispatchCenterView = lazy(() =>
+  import('./features/dispatch/DispatchCenterView').then((m) => ({
+    default: m.DispatchCenterView,
+  })),
+);
+const BaysView = lazy(() =>
+  import('./features/bays/BaysView').then((m) => ({ default: m.BaysView })),
+);
+const CustomersView = lazy(() =>
+  import('./features/customers/CustomersView').then((m) => ({ default: m.CustomersView })),
+);
+const TeamView = lazy(() => import('./features/team/TeamView').then((m) => ({ default: m.TeamView })));
+const CashRegisterView = lazy(() =>
+  import('./features/cash/CashRegisterView').then((m) => ({ default: m.CashRegisterView })),
+);
+const MessagesView = lazy(() =>
+  import('./features/messages/MessagesView').then((m) => ({ default: m.MessagesView })),
+);
+const BillingView = lazy(() =>
+  import('./features/billing/BillingView').then((m) => ({ default: m.BillingView })),
+);
+const SettingsView = lazy(() =>
+  import('./features/settings/SettingsView').then((m) => ({ default: m.SettingsView })),
+);
+const ManagerPinModal = lazy(() =>
+  import('./features/managers/ManagerPinModal').then((m) => ({ default: m.ManagerPinModal })),
+);
+const NewWashWizard = lazy(() =>
+  import('./features/new-wash/NewWashWizard').then((m) => ({ default: m.NewWashWizard })),
+);
+const WashOrderDetailModal = lazy(() =>
+  import('./features/wash-orders/WashOrderDetailModal').then((m) => ({
+    default: m.WashOrderDetailModal,
+  })),
+);
+const AllocationModal = lazy(() =>
+  import('./features/queue/AllocationModal').then((m) => ({ default: m.AllocationModal })),
+);
 
 const WEBMASTER_PATH = '/webmaster';
 
@@ -30,6 +71,18 @@ function checkIsWebmasterRoute(): boolean {
   const path = window.location.pathname.replace(/\/+$/, '');
   const hash = window.location.hash.replace(/\/+$/, '');
   return path === WEBMASTER_PATH || path.startsWith(`${WEBMASTER_PATH}/`) || hash === `#${WEBMASTER_PATH}`;
+}
+
+/** Fallback affiché pendant le chargement d'un chunk de vue (premier passage réseau). */
+function ViewFallback() {
+  return (
+    <div className="min-h-[40vh] flex items-center justify-center">
+      <div className="space-y-3 text-center">
+        <div className="w-8 h-8 mx-auto rounded-full border-2 border-sky-500 border-t-transparent animate-spin" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">Chargement…</p>
+      </div>
+    </div>
+  );
 }
 
 function AuthenticatedWorkspace() {
@@ -84,7 +137,11 @@ function AuthenticatedWorkspace() {
   }, [exitManagerSessionWithOwnerVerify, showToast]);
 
   if (!activeStationId) {
-    return <StationOnboarding />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <StationOnboarding />
+      </Suspense>
+    );
   }
 
   if (loading) {
@@ -119,63 +176,85 @@ function AuthenticatedWorkspace() {
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
         >
-          {activeTab === 'dashboard' && (
-            <DashboardView
-              onNavigate={setActiveTab}
-              onOpenOrder={setDetailOrderId}
-              onNewWash={() => setNewWashOpen(true)}
-            />
-          )}
-          {activeTab === 'queue' && (
-            <QueueView
-              onOpenOrder={setDetailOrderId}
-              onNewWash={() => setNewWashOpen(true)}
-              onToast={showToast}
-            />
-          )}
-          {activeTab === 'dispatch' && <DispatchCenterView onToast={showToast} />}
-          {activeTab === 'bays' && (
-            <BaysView onOpenOrder={setDetailOrderId} onToast={showToast} />
-          )}
-          {activeTab === 'customers' && (
-            <CustomersView onOpenOrder={setDetailOrderId} onToast={showToast} />
-          )}
-          {activeTab === 'team' && <TeamView onToast={showToast} />}
-          {activeTab === 'cash' && <CashRegisterView onToast={showToast} />}
-          {activeTab === 'messages' && <MessagesView onToast={showToast} />}
-          {activeTab === 'billing' && role === 'OWNER' && !isManagerMode && (
-            <BillingView onToast={showToast} />
-          )}
-          {activeTab === 'settings' && <SettingsView onToast={showToast} />}
+          <Suspense fallback={<ViewFallback />}>
+            {activeTab === 'dashboard' && (
+              <DashboardView
+                onNavigate={setActiveTab}
+                onOpenOrder={setDetailOrderId}
+                onNewWash={() => setNewWashOpen(true)}
+              />
+            )}
+            {activeTab === 'queue' && (
+              <QueueView
+                onOpenOrder={setDetailOrderId}
+                onNewWash={() => setNewWashOpen(true)}
+                onToast={showToast}
+              />
+            )}
+            {activeTab === 'dispatch' && <DispatchCenterView onToast={showToast} />}
+            {activeTab === 'bays' && (
+              <BaysView onOpenOrder={setDetailOrderId} onToast={showToast} />
+            )}
+            {activeTab === 'customers' && (
+              <CustomersView onOpenOrder={setDetailOrderId} onToast={showToast} />
+            )}
+            {activeTab === 'team' && <TeamView onToast={showToast} />}
+            {activeTab === 'cash' && <CashRegisterView onToast={showToast} />}
+            {activeTab === 'messages' && <MessagesView onToast={showToast} />}
+            {activeTab === 'billing' && role === 'OWNER' && !isManagerMode && (
+              <BillingView onToast={showToast} />
+            )}
+            {activeTab === 'settings' && <SettingsView onToast={showToast} />}
+          </Suspense>
         </motion.div>
       </AnimatePresence>
 
-      {stationModalOpen && <StationOnboarding onClose={() => setStationModalOpen(false)} />}
+      {stationModalOpen && (
+        <Suspense fallback={null}>
+          <StationOnboarding onClose={() => setStationModalOpen(false)} />
+        </Suspense>
+      )}
 
-      <ManagerPinModal
-        open={pinModalOpen}
-        onClose={() => setPinModalOpen(false)}
-        onUnlocked={(name) => showToast(`Session Gérant ouverte : ${name}`)}
-      />
+      {pinModalOpen && (
+        <Suspense fallback={null}>
+          <ManagerPinModal
+            open={pinModalOpen}
+            onClose={() => setPinModalOpen(false)}
+            onUnlocked={(name) => showToast(`Session Gérant ouverte : ${name}`)}
+          />
+        </Suspense>
+      )}
 
-      <NewWashWizard
-        open={newWashOpen}
-        onClose={() => setNewWashOpen(false)}
-        onCreated={showToast}
-      />
+      {newWashOpen && (
+        <Suspense fallback={null}>
+          <NewWashWizard
+            open={newWashOpen}
+            onClose={() => setNewWashOpen(false)}
+            onCreated={showToast}
+          />
+        </Suspense>
+      )}
 
-      <WashOrderDetailModal
-        orderId={detailOrderId}
-        onClose={() => setDetailOrderId(null)}
-        onOpenAssign={(id) => setAssignOrderId(id)}
-        onToast={showToast}
-      />
+      {detailOrderId && (
+        <Suspense fallback={null}>
+          <WashOrderDetailModal
+            orderId={detailOrderId}
+            onClose={() => setDetailOrderId(null)}
+            onOpenAssign={(id) => setAssignOrderId(id)}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
-      <AllocationModal
-        order={assigningOrder}
-        onClose={() => setAssignOrderId(null)}
-        onAssigned={showToast}
-      />
+      {assigningOrder && (
+        <Suspense fallback={null}>
+          <AllocationModal
+            order={assigningOrder}
+            onClose={() => setAssignOrderId(null)}
+            onAssigned={showToast}
+          />
+        </Suspense>
+      )}
 
       <AnimatePresence>
         {toast && (
@@ -222,7 +301,11 @@ function AppGate() {
 
   // Dedicated webmaster SaaS admin route (/webmaster or #/webmaster)
   if (isWebmasterRoute) {
-    return <WebmasterPortal onExitToApp={exitWebmaster} />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <WebmasterPortal onExitToApp={exitWebmaster} />
+      </Suspense>
+    );
   }
 
   if (!user) {

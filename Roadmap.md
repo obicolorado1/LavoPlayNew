@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | ⬜ À faire (découpage des fichiers > 230 lignes inclus) | §14 |
+| 8 | Design system et UI/UX | 🔶 En cours (1ère passe) | 2026-12-28 — code-splitting, nettoyage, découpage operations/AppShell/Caisse ; reste ~31 fichiers (NewWashWizard en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2563,3 +2563,57 @@ Phase 6 (workflow : assertions déjà posées au démarrage), puis Phase 7
 **Prochaine étape :** Phase 8 (découpage des 34 fichiers > 230 lignes,
 code-splitting, allègement PWA/duplication) puis Phases 9-10 (PWA/sync,
 QA complète dont émulateur si Java disponible).
+
+## Phase 8 — 1ère passe (2026-12-28) : code-splitting, nettoyage, découpage ciblé
+
+Objectif §16/§14 : fichiers < 200-230 lignes quand raisonnable, bundle
+allégé, zéro duplication confuse. Approche progressive, zéro changement
+de comportement (extractions mécaniques vérifiées par `tsc` + tests +
+build après chaque fichier).
+
+**Nettoyage**
+- `DRAFT_firestore.rules` supprimé : copie divergente des règles — risque
+  de déploiement de la mauvaise version (historique git conservé).
+- `public/assets/aistudio/Paste_…` supprimé : copie du prompt source
+  publiée dans `dist` (53 Ko), jamais référencée.
+- `firebase.json` créé (il manquait) : `firestore.rules` + hosting `dist`
+  avec rewrite SPA — à relire avant le premier `firebase deploy`.
+- La copie `dist/src/assets` est **volontaire** (plugin Vite documenté :
+  URLs `/src/assets/images/…`) — conservée.
+
+**Code-splitting**
+- Vues et modales en `React.lazy` + `Suspense` dans `App.tsx` (13 chunks
+  de vue 7-40 Ko) ; modales montées seulement à l'ouverture.
+- Chunks vendors explicites via `manualChunks` (forme fonction requise par
+  les types Rolldown de Vite 8) : `vendor-firebase` (590 Ko, stable entre
+  déplois), `vendor-charts` (Recharts, 413 Ko, chargé avec le tableau de
+  bord). Avant : chunk unique de 1,76 Mo.
+- Les chunks lazy restent précachés par le service worker
+  (`globPatterns` inchangé) — le hors-ligne reste complet.
+
+**Découpage des gros fichiers**
+- `operationsRepository.ts` 901 l. → `./operations/` :
+  `operationsShared.ts` (37), `createWashOrder.ts` (190),
+  `assignResources.ts` (162), `reassignResources.ts` (213),
+  `transitionOrder.ts` (202), `orderUpdates.ts` (104) ; baril
+  `operationsRepository.ts` inchangé pour les 6 sites d'import.
+- `AppShell.tsx` 452 l. → `AppShell` (130) + `DesktopSidebar` (133),
+  `TopHeader` (135), `StationSwitcher` (98, état + clic-extérieur
+  encapsulés), `ShellBanners` (79), `MobileTabBar` (38).
+- `CashRegisterView.tsx` 649 l. → 256 l. + `CashSessionCard` (118),
+  `PendingOrdersList` (49), `ReceiptsHistory` (47), `MethodBreakdown`
+  (100), `ClosedSessionsHistory` (73), `CollectPaymentModal` (89),
+  `CloseSessionModal` (116), `ReceiptPreviewModal` (67), `cashFormat.ts`.
+
+**Vérification** : `tsc` ✅, 48/48 tests ✅, `vite build` ✅
+(precache 57 entrées). Fichiers > 230 lignes : 34 → 31.
+
+**Reste de la Phase 8** (passes suivantes, même méthode) :
+`NewWashWizard` (691), `saasRepository` (580), `stationRepository` (499),
+`StationDataContext` (495), `WashOrderDetailModal` (470),
+`catalogRepository` (455), `domain.ts` (442), puis la queue longue
+(439 → 230 l.). Aucune migration.
+
+**Prochaine étape :** 2e passe de découpage (NewWashWizard, repositories,
+contexte station), puis Phases 9-10 (PWA/sync, QA complète dont émulateur
+si Java disponible).
