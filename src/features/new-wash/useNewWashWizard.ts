@@ -6,6 +6,7 @@ import { buildOrderSnapshots, computePackageDiscount } from '../../services/pric
 import type { OrderServiceSnapshot } from '../../types/domain';
 import { submitWashOrder } from './submitNewWashDraft';
 import { useNewWashForm } from './useNewWashForm';
+import { useWizardVehicles } from './useWizardVehicles';
 
 /**
  * Logique du wizard « Nouveau lavage » (Phase 8) : compose le formulaire
@@ -28,6 +29,16 @@ export function useNewWashWizard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const {
+    customerVehicles,
+    handleSelectVehicle,
+    handleNewVehicle,
+    handleBrandModelChange,
+    handleRegistrationChange,
+    handleVehicleCategoryChange,
+    handleCustomerModeChange,
+    handleSelectedCustomerChange,
+  } = useWizardVehicles({ form, activeStationId });
   const activeSrvCats = useMemo(
     () => serviceCategories.filter((c) => c.isActive),
     [serviceCategories],
@@ -109,6 +120,7 @@ export function useNewWashWizard({
         vehicleCategoryId: form.effVehCat.id,
         vehicleCategoryName: form.effVehCat.name,
         vehicleLabel,
+        vehicleId: form.selectedVehicleId || undefined,
         registrationNumber: form.registrationNumber.trim().toUpperCase(),
         priority: form.priority,
         priorityReason: form.priorityReason.trim(),
@@ -154,6 +166,14 @@ export function useNewWashWizard({
 
   return {
     ...form,
+    setBrandModel: handleBrandModelChange,
+    setRegistrationNumber: handleRegistrationChange,
+    setVehicleCategoryId: handleVehicleCategoryChange,
+    setCustomerMode: handleCustomerModeChange,
+    setSelectedCustomerId: handleSelectedCustomerChange,
+    customerVehicles,
+    handleSelectVehicle,
+    handleNewVehicle,
     resetAndClose,
     customers,
     isOnline,

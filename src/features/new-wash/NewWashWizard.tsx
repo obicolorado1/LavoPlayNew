@@ -75,6 +75,10 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
             onCustomerNameChange={w.setCustomerName}
             customerPhone={w.customerPhone}
             onCustomerPhoneChange={w.setCustomerPhone}
+            customerVehicles={w.customerVehicles}
+            selectedVehicleId={w.selectedVehicleId}
+            onSelectVehicle={w.handleSelectVehicle}
+            onNewVehicle={w.handleNewVehicle}
           />
         )}
 

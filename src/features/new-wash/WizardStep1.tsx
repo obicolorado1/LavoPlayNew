@@ -1,4 +1,5 @@
-import type { Customer, VehicleCategory } from '../../types/domain';
+import { vehicleDisplayLabel } from '../../lib/vehicleLabel';
+import type { Customer, Vehicle, VehicleCategory } from '../../types/domain';
 
 export type CustomerMode = 'walkin' | 'existing' | 'new';
 
@@ -19,6 +20,10 @@ interface WizardStep1Props {
   onCustomerNameChange: (value: string) => void;
   customerPhone: string;
   onCustomerPhoneChange: (value: string) => void;
+  customerVehicles: Vehicle[];
+  selectedVehicleId: string;
+  onSelectVehicle: (vehicle: Vehicle) => void;
+  onNewVehicle: () => void;
 }
 
 /** Étape 1 : catégorie de véhicule, marque/modèle, immatriculation, client. */
@@ -39,6 +44,10 @@ export function WizardStep1({
   onCustomerNameChange,
   customerPhone,
   onCustomerPhoneChange,
+  customerVehicles,
+  selectedVehicleId,
+  onSelectVehicle,
+  onNewVehicle,
 }: WizardStep1Props) {
   return (
     <div className="space-y-5">
@@ -138,18 +147,62 @@ export function WizardStep1({
         )}
 
         {customerMode === 'existing' && (
-          <select
-            value={selectedCustomerId}
-            onChange={(e) => onSelectedCustomerChange(e.target.value)}
-            className="mt-3 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-          >
-            <option value="">Sélectionner un client…</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.firstName} {c.lastName || ''} {c.phone ? `· ${c.phone}` : ''}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              value={selectedCustomerId}
+              onChange={(e) => onSelectedCustomerChange(e.target.value)}
+              className="mt-3 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="">Sélectionner un client…</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.firstName} {c.lastName || ''} {c.phone ? `· ${c.phone}` : ''}
+                </option>
+              ))}
+            </select>
+
+            {selectedCustomerId && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Véhicule du client</p>
+                {customerVehicles.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {customerVehicles.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => onSelectVehicle(v)}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer ${
+                          v.id === selectedVehicleId
+                            ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 font-semibold'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#090D14] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        {vehicleDisplayLabel(v)}
+                        {v.registrationNumber ? (
+                          <span className="font-mono opacity-80"> · {v.registrationNumber}</span>
+                        ) : null}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={onNewVehicle}
+                      className={`min-h-[36px] px-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer ${
+                        selectedVehicleId === ''
+                          ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 font-semibold'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#090D14] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
+                      }`}
+                    >
+                      + Nouveau véhicule
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Aucun véhicule enregistré pour ce client — saisissez-le ci-dessous (catégorie, marque/modèle, immatriculation).
+                  </p>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

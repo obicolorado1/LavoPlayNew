@@ -13,6 +13,7 @@ export interface CreateWashOrderInput {
   customerPhone: string;
   vehicleCategoryId: string;
   vehicleCategoryName: string;
+  vehicleId?: string | undefined;
   vehicleLabel: string;
   registrationNumber: string;
   priority: PriorityLevel;
@@ -97,6 +98,11 @@ export async function createWashOrderAtomic(
       const queueSeq = Number(sData.nextQueueSequence ?? 1);
       const ticketNumber = formatTicketNumber(ticketSeq);
 
+      if (input.vehicleId) {
+        const vehSnap = await tx.get(doc(db, 'stations', input.stationId, 'vehicles', input.vehicleId));
+        if (!vehSnap.exists()) throw new Error('Véhicule sélectionné introuvable.');
+      }
+
       let customerId = input.customerId || '';
       if (!customerId && input.customerName.trim().length >= 2) {
         const custRef = doc(db, 'stations', input.stationId, 'customers', makeId('cli'));
@@ -140,7 +146,7 @@ export async function createWashOrderAtomic(
         customerId,
         customerName: clampStr(input.customerName || 'Client de passage', 120),
         customerPhone: clampStr(input.customerPhone, 40),
-        vehicleId: '',
+        vehicleId: clampStr(input.vehicleId, 128),
         vehicleCategoryId: input.vehicleCategoryId,
         vehicleCategoryName: clampStr(input.vehicleCategoryName, 60),
         vehicleLabel: clampStr(input.vehicleLabel, 120),

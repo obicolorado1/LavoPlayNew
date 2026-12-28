@@ -10,6 +10,7 @@ export interface PendingWashDraft {
   vehicleCategoryId: string;
   vehicleCategoryName: string;
   vehicleLabel: string;
+  vehicleId?: string | undefined;
   registrationNumber: string;
   priority: PriorityLevel;
   priorityReason: string;

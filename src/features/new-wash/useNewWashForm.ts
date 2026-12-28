@@ -30,6 +30,7 @@ export function useNewWashForm({ onClose }: { onClose: () => void }) {
   const [vehicleCategoryId, setVehicleCategoryId] = useState('');
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [brandModel, setBrandModel] = useState('');
+  const [selectedVehicleId, setSelectedVehicleId] = useState('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [selectedOptionKeys, setSelectedOptionKeys] = useState<string[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState('');
@@ -85,6 +86,7 @@ export function useNewWashForm({ onClose }: { onClose: () => void }) {
     setCustomerPhone('');
     setRegistrationNumber('');
     setBrandModel('');
+    setSelectedVehicleId('');
     setSelectedServiceIds([]);
     setSelectedOptionKeys([]);
     setSelectedPackageId('');
@@ -120,6 +122,8 @@ export function useNewWashForm({ onClose }: { onClose: () => void }) {
     setRegistrationNumber,
     brandModel,
     setBrandModel,
+    selectedVehicleId,
+    setSelectedVehicleId,
     selectedServiceIds,
     selectedOptionKeys,
     selectedPackageId,

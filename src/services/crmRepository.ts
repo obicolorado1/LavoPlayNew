@@ -1,6 +1,7 @@
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../lib/firebase';
 import { clampInt, clampStr } from '../lib/format';
+import { vehicleDisplayLabel } from '../lib/vehicleLabel';
 import type { Customer, Vehicle, VehicleSizeClass } from '../types/domain';
 
 export async function saveCustomer(
@@ -63,6 +64,23 @@ export async function saveVehicle(
     return id;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `stations/${stationId}/vehicles/${id}`);
+  }
+}
+
+/** Véhicules enregistrés d'un client (sélecteur de l'assistant, A6). */
+export async function listVehiclesByCustomer(stationId: string, customerId: string): Promise<Vehicle[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'stations', stationId, 'vehicles'), where('customerId', '==', customerId)),
+    );
+    const vehicles = snap.docs.map((d) => {
+      const data = d.data() as Omit<Vehicle, 'id'>;
+      return { ...data, id: d.id };
+    });
+    vehicles.sort((a, b) => vehicleDisplayLabel(a).localeCompare(vehicleDisplayLabel(b), 'fr'));
+    return vehicles;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `stations/${stationId}/vehicles`);
   }
 }
 

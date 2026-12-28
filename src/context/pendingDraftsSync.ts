@@ -64,6 +64,7 @@ export async function syncPendingDraftsNow(
           vehicleCategoryId: draft.vehicleCategoryId,
           vehicleCategoryName: draft.vehicleCategoryName,
           vehicleLabel: draft.vehicleLabel,
+          vehicleId: draft.vehicleId,
           registrationNumber: draft.registrationNumber,
           priority: draft.priority,
           priorityReason: draft.priorityReason,

@@ -15,6 +15,7 @@ export interface SubmitWashOrderInput {
   vehicleCategoryId: string;
   vehicleCategoryName: string;
   vehicleLabel: string;
+  vehicleId?: string | undefined;
   registrationNumber: string;
   priority: PriorityLevel;
   priorityReason: string;
@@ -49,6 +50,7 @@ export async function submitWashOrder(
       vehicleCategoryId: input.vehicleCategoryId,
       vehicleCategoryName: input.vehicleCategoryName,
       vehicleLabel: input.vehicleLabel,
+      vehicleId: input.vehicleId,
       registrationNumber: input.registrationNumber,
       priority: input.priority,
       priorityReason: input.priorityReason,
@@ -77,6 +79,7 @@ export async function submitWashOrder(
     vehicleCategoryId: input.vehicleCategoryId,
     vehicleCategoryName: input.vehicleCategoryName,
     vehicleLabel: input.vehicleLabel,
+    vehicleId: input.vehicleId,
     registrationNumber: input.registrationNumber,
     priority: input.priority,
     priorityReason: input.priorityReason,
