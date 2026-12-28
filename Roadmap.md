@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (9 passes) | 2026-12-28 — + éditeur de prestation et vue équipe découpés ; reste 13 fichiers > 230 l. (App.tsx en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (10 passes) | 2026-12-28 — + App.tsx et AuthContext découpés ; reste 11 fichiers > 230 l. (StationOnboarding en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2830,4 +2830,33 @@ WebmasterSupportTab (271), MessagesView (264), CashRegisterView (256),
 BaysSettingsTab (245), StationDataContext (236).
 
 **Prochaine étape :** App.tsx et contexte d'authentification, puis le
+reste des vues, avant les Phases 9-10 (PWA/sync, QA complète).
+
+## Phase 8 — 10e passe (2026-12-28) : racine app et contexte d'auth
+
+- `App.tsx` 334 l. → squelette de composition des providers (24 l.) ;
+  création de `src/app/` : `lazyViews` (79, 16 vues/modales lazy +
+  fallback + garde route webmaster), `AuthenticatedWorkspace` (181,
+  onglet actif, gardes par rôle/permission, toast),
+  `WorkspaceModals` (95, les 5 modales transverses montées à la
+  demande), `AppGate` (58, auth/route webmaster/écran public).
+- `AuthContext.tsx` 327 l. → 223 l. (session Google, hydratation
+  profil/stations, rôle de station actif inchangés) ; helpers purs
+  extraits dans `authSession.ts` (code d'invitation URL, persistance
+  gérant PIN en sessionStorage, prédicat `roleAllowsPermission`) et
+  session gérant PIN isolée dans le hook `useManagerSession.ts`
+  (entrée/synchronisation/sortie vérifiée Google + audit).
+- Branche MANAGER du prédicat de permissions simplifiée
+  (`perm !== 'canContactSupport' ? true : true` → `true`) :
+  comportement strictement identique, consigné ici.
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 13 → 11.
+
+**Reste de la Phase 8** : StationOnboarding (314), BaysView (308),
+ManagerPinModal (287), DispatchCenterView (274), CustomersView (274),
+TeamAccessTab (272), WebmasterSupportTab (271), MessagesView (264),
+CashRegisterView (256), BaysSettingsTab (245), StationDataContext
+(236).
+
+**Prochaine étape :** onboarding de station et vue des baies, puis le
 reste des vues, avant les Phases 9-10 (PWA/sync, QA complète).
