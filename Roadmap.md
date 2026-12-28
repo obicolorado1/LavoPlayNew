@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (4 passes) | 2026-12-28 — + modale détail et services finance/allocation/plans découpés ; reste 23 fichiers > 230 l. (CatalogSettingsTab en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (6 passes) | 2026-12-28 — + BillingView et AuthScreen découpées ; reste 19 fichiers > 230 l. (QueueView en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2733,3 +2733,27 @@ StationDataContext (236).
 
 **Prochaine étape :** suite des vues/onglets, puis Phases 9-10
 (PWA/sync, QA complète dont émulateur si Java disponible).
+
+## Phase 8 — 6e passe (2026-12-28) : facturation et page publique
+
+- `BillingView.tsx` 420 l. → ~70 l. + `CurrentPlanCard` (91, jauges
+  `UsageMeter` incluses), `BillingPlansGrid` (109),
+  `BillingRequestsHistory` (58), `BillingInvoicesHistory` (70),
+  `UpgradeRequestModal` (124, état du formulaire interne).
+- `AuthScreen.tsx` 418 l. → squelette (28) + `AuthNavbar` (26),
+  `AuthHero` (93), `AuthFeatures` (63), `AuthWorkflow` (24),
+  `AuthPricing` (101, bascule mensuel/annuel interne), `AuthFaq` (73),
+  `AuthFooter` (25), `LegalDocsModal` (50).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 21 → 19.
+
+**Reste de la Phase 8** : QueueView (401), AllocationModal (382),
+DashboardView (375), AdminConsoleView (355), ServiceEditorModal (349),
+TeamView (346), App.tsx (334), AuthContext (327), StationOnboarding
+(314), BaysView (308), ManagerPinModal (287), DispatchCenterView (274),
+CustomersView (274), TeamAccessTab (272), WebmasterSupportTab (271),
+MessagesView (264), CashRegisterView (256), BaysSettingsTab (245),
+StationDataContext (236).
+
+**Prochaine étape :** suite des vues (file, allocation, dashboard…),
+puis Phases 9-10 (PWA/sync, QA complète dont émulateur si Java).
