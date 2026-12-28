@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueueViews, sortQueuedOrders } from '../queueService';
+import { buildQueueViews, describeQueueSwap, sortQueuedOrders } from '../queueService';
 import { makeBay, makeEmployee, makeOrder, NOW } from './fixtures';
 
 describe('file d’attente (§7)', () => {
@@ -67,5 +67,18 @@ describe('file d’attente (§7)', () => {
     expect(views[0].waitMinutes).toBe(30);
     expect(views[0].isLate).toBe(true);
     expect(views[0].estimatedStartMinutes).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('historisation du réordonnancement (§7.6)', () => {
+  it('produit une description par commande, avec tickets et séquences échangées', () => {
+    const [descA, descB] = describeQueueSwap(
+      { ticketNumber: 'LAV-2026-0001', queueSequence: 1 },
+      { ticketNumber: 'LAV-2026-0002', queueSequence: 2 },
+    );
+    expect(descA).toContain('LAV-2026-0002');
+    expect(descA).toContain('1 → 2');
+    expect(descB).toContain('LAV-2026-0001');
+    expect(descB).toContain('2 → 1');
   });
 });

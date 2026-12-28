@@ -276,6 +276,8 @@ export interface Employee {
   firstName: string;
   lastName: string;
   phone?: string;
+  /** URL photo du laveur (§6.1) : http(s) ou chemin local ; vide = initiales. */
+  photoUrl?: string;
   status: EmployeeStatus;
   skillServiceIds: string[];
   maxConcurrentAssignments: number;

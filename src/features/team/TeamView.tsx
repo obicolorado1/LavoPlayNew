@@ -24,6 +24,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [maxConcurrent, setMaxConcurrent] = useState(1);
   const [skillIds, setSkillIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -37,6 +38,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setFirstName('');
     setLastName('');
     setPhone('+225 ');
+    setPhotoUrl('');
     setMaxConcurrent(1);
     setSkillIds(services.slice(0, 2).map((s) => s.id));
     setCreating(true);
@@ -47,6 +49,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setFirstName(emp.firstName);
     setLastName(emp.lastName);
     setPhone(emp.phone || '');
+    setPhotoUrl(emp.photoUrl || '');
     setMaxConcurrent(emp.maxConcurrentAssignments);
     setSkillIds(emp.skillServiceIds);
     setCreating(true);
@@ -68,6 +71,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
         firstName,
         lastName: lastName || '—',
         phone,
+        photoUrl: photoUrl.trim(),
         skillServiceIds: skillIds,
         maxConcurrentAssignments: maxConcurrent,
         isActive: editing ? editing.isActive : true,
@@ -168,13 +172,27 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
               className="p-4 lg:p-5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  {emp.photoUrl ? (
+                    <img
+                      src={emp.photoUrl}
+                      alt=""
+                      className="h-10 w-10 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <span className="h-10 w-10 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 inline-flex items-center justify-center text-xs font-bold shrink-0">
+                      {emp.firstName.charAt(0)}
+                      {emp.lastName.charAt(0)}
+                    </span>
+                  )}
+                  <div className="min-w-0">
                   <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white truncate">
                     {emp.firstName} {emp.lastName}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {emp.phone || 'Sans téléphone'} · {getEmployeeCompletedToday(emp)} lavage(s) aujourd’hui
                   </p>
+                  </div>
                 </div>
                 <span className={`text-xs font-semibold shrink-0 ${meta.textClass}`}>
                   {meta.label}
@@ -267,6 +285,24 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
               />
             </label>
           </div>
+
+          <label className="block">
+            <span className="text-xs font-medium text-slate-500">Photo du laveur (URL)</span>
+            <input
+              type="url"
+              value={photoUrl}
+              onChange={(e) => setPhotoUrl(e.target.value)}
+              placeholder="https://… (vide = initiales)"
+              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
+            />
+            {photoUrl.trim() && (
+              <img
+                src={photoUrl.trim()}
+                alt="Aperçu de la photo du laveur"
+                className="mt-2 h-14 w-14 rounded-full object-cover"
+              />
+            )}
+          </label>
 
           <div>
             <p className="text-xs font-medium text-slate-500 mb-2">

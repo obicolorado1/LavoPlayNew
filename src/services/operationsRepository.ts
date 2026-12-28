@@ -27,6 +27,7 @@ import type {
   WashOrderStatus,
 } from '../types/domain';
 import { validateAssignmentCompatibility } from './assignmentValidation';
+import { describeQueueSwap } from './queueService';
 import { canTransition } from './washWorkflowService';
 
 /**
@@ -621,6 +622,7 @@ export async function swapQueueOrder(
   stationId: string,
   orderA: WashOrder,
   orderB: WashOrder,
+  actor: { userId: string; userName: string },
 ): Promise<void> {
   try {
     await runTransaction(db, async (tx) => {
@@ -632,6 +634,33 @@ export async function swapQueueOrder(
       const seqB = Number(snapB.data().queueSequence);
       tx.update(refA, { queueSequence: seqB, updatedAt: serverTimestamp() });
       tx.update(refB, { queueSequence: seqA, updatedAt: serverTimestamp() });
+      // Historisation du réordonnancement manuel (§7.6 / Phase 4 — A5) :
+      // un événement par commande, dans la même transaction que l'échange.
+      const [descA, descB] = describeQueueSwap(
+        {
+          ticketNumber: String(snapA.data().ticketNumber ?? orderA.ticketNumber),
+          queueSequence: seqA,
+        },
+        {
+          ticketNumber: String(snapB.data().ticketNumber ?? orderB.ticketNumber),
+          queueSequence: seqB,
+        },
+      );
+      const writeEvent = (orderId: string, status: unknown, description: string) =>
+        tx.set(
+          doc(db, 'stations', stationId, 'washOrders', orderId, 'events', makeId('evt')),
+          {
+            eventType: 'QUEUE_REORDERED',
+            previousStatus: String(status ?? ''),
+            newStatus: String(status ?? ''),
+            description: clampStr(description, 320),
+            performedBy: actor.userId,
+            performedByName: clampStr(actor.userName, 100),
+            createdAt: serverTimestamp(),
+          },
+        );
+      writeEvent(orderA.id, snapA.data().status, descA);
+      writeEvent(orderB.id, snapB.data().status, descB);
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `stations/${stationId}/washOrders`);

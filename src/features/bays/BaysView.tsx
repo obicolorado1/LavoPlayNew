@@ -3,7 +3,7 @@ import { ModalSheet } from '../../components/ui/ModalSheet';
 import { useAuth } from '../../context/AuthContext';
 import { useStationData } from '../../context/StationDataContext';
 import { useNowTick } from '../../hooks/useNowTick';
-import { formatDuration, formatElapsedSince } from '../../lib/format';
+import { formatClockTime, formatDuration, formatElapsedSince } from '../../lib/format';
 import { updateBayStatus } from '../../services/catalogRepository';
 import { BAY_STATUS_META } from '../../services/washWorkflowService';
 import type { Bay, BayStatus } from '../../types/domain';
@@ -20,7 +20,7 @@ interface BaysViewProps {
 
 export function BaysView({ onOpenOrder, onToast }: BaysViewProps) {
   const { user, actorDisplayName, activeStationId } = useAuth();
-  const { bays, serviceCategories } = useStationData();
+  const { bays, serviceCategories, washOrders } = useStationData();
   const nowMs = useNowTick();
   const [busyBayId, setBusyBayId] = useState('');
   const [releaseBay, setReleaseBay] = useState<Bay | null>(null);
@@ -100,6 +100,12 @@ export function BaysView({ onOpenOrder, onToast }: BaysViewProps) {
             const catNames = bay.compatibleServiceCategoryIds
               .map((cid) => serviceCategories.find((c) => c.id === cid)?.name)
               .filter(Boolean);
+            const linkedOrder = bay.currentWashOrderId
+              ? washOrders.find((o) => o.id === bay.currentWashOrderId)
+              : undefined;
+            const linkedServices = linkedOrder?.servicesSnapshot
+              .map((s) => s.serviceName)
+              .join(' · ');
 
             return (
               <div
@@ -145,6 +151,14 @@ export function BaysView({ onOpenOrder, onToast }: BaysViewProps) {
                         </div>
                         <p className="text-slate-500 dark:text-slate-400">
                           Équipe : {(bay.currentWorkerNames ?? []).join(', ') || '—'}
+                        </p>
+                        <p className="text-slate-500 dark:text-slate-400">
+                          Prestations : {linkedServices || '—'}
+                        </p>
+                        <p className="text-slate-500 dark:text-slate-400">
+                          Immatriculation :{' '}
+                          {bay.currentRegistration || linkedOrder?.registrationNumber || '—'}
+                          {bay.assignedAtMs ? ` · Affectée ${formatClockTime(bay.assignedAtMs)}` : ''}
                         </p>
                         <p className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
                           {bay.startedAtMs

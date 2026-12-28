@@ -266,6 +266,7 @@
         "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
         "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
         "phone": { "type": "string", "maxLength": 40 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
         "status": { "type": "string", "enum": ["AVAILABLE", "BUSY", "BREAK", "ABSENT", "OFFLINE"] },
         "skillServiceIds": { "type": "array" },
         "maxConcurrentAssignments": { "type": "integer" },

@@ -84,14 +84,14 @@ export function QueueView({ onOpenOrder, onNewWash, onToast }: QueueViewProps) {
   }, [enrichedQueue, filter, searchTerm, sortBy]);
 
   const handleReorder = async (index: number, direction: -1 | 1) => {
-    if (!activeStationId) return;
+    if (!activeStationId || !user) return;
     const targetIdx = index + direction;
     const a = filteredQueue[index]?.order;
     const b = filteredQueue[targetIdx]?.order;
     if (!a || !b || a.priority !== b.priority) return;
     setBusyId(a.id);
     try {
-      await swapQueueOrder(activeStationId, a, b);
+      await swapQueueOrder(activeStationId, a, b, { userId: user.uid, userName: actorDisplayName });
     } finally {
       setBusyId('');
     }

@@ -76,3 +76,17 @@ export function buildQueueViews(
     };
   });
 }
+
+/**
+ * Descriptions d'événement pour un échange de séquences dans la file
+ * (réordonnancement manuel §7.6) : une entrée par commande concernée.
+ */
+export function describeQueueSwap(
+  a: { ticketNumber: string; queueSequence: number },
+  b: { ticketNumber: string; queueSequence: number },
+): [string, string] {
+  return [
+    `Réordonnancé dans la file : séquence ${a.queueSequence} → ${b.queueSequence} (échange avec ${b.ticketNumber})`,
+    `Réordonnancé dans la file : séquence ${b.queueSequence} → ${a.queueSequence} (échange avec ${a.ticketNumber})`,
+  ];
+}

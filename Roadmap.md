@@ -2328,8 +2328,8 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 0 | Audit intégral du projet | ✅ Terminée | 2026-12-28 — voir `docs/PHASE_0_AUDIT.md` ; baseline `tsc` ✅, `vite build` ✅ |
 | 1 | Architecture et fondations | 🔶 En préparation — **décision plateforme requise** (Gate G1) | Voir audit §2 et §8 |
 | 2 | Personnalisation de la station | ✅ Terminée | 2026-12-28 — logo, réorganisation par boutons, compatibilité appliquée bout-en-bout ; 38 tests ✅ |
-| 3 | Baies et équipe | ⬜ À faire (socle existant à durcir) | Baies/compétences déjà présents (§5-§6) |
-| 4 | File d'attente intelligente | ⬜ À faire (socle existant à durcir + tests concurrence) | §7 |
+| 3 | Baies et équipe | ✅ Terminée* | 2026-12-28 — photo laveur, carte de baie §5.2 complète ; *différés documentés ci-dessous |
+| 4 | File d'attente intelligente | 🔶 En cours | 2026-12-28 — réordonnancement historisé (A5) ; reste : rejeu concurrence sur émulateur (Phase 5) |
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis corrigés et testés (moteur pur) le 2026-12-28 ; reste : rejeu sur émulateur (concurrence) |
 | 6 | Workflow de lavage | ⬜ À faire (socle existant à durcir) | §9 |
 | 7 | Caisse et tableau de bord | ⬜ À faire (socle existant à durcir) | §13.8, §13.1 |
@@ -2448,3 +2448,61 @@ Phases 3-4, avant de clore la Phase 5 par les tests émulateur.
 besoin confirmé, planning/mîtrise des laveurs uniquement si usage réel),
 puis Phase 4 (file : événement sur réordonnancement — A5), avant la
 clôture Phase 5 sur émulateur.
+
+## Phase 3 — Baies et équipe (2026-12-28)
+
+Audit des écarts (§5/§6) avant modélisation — seuls les manques réels ont
+été comblés (§19 : pas de sur-modélisation) :
+
+- **Carte de baie (§5.2) complétée** dans `BaysView` : la commande liée
+  affiche désormais prestations en cours (depuis le snapshot de la
+  commande), immatriculation et heure d'affectation — en plus du véhicule,
+  du ticket, de l'équipe et des durées écoulée/restante déjà présents.
+- **Photo du laveur (§6.1)** : `Employee.photoUrl` de bout en bout
+  (domaine, blueprint, `firestore.rules` : `hasOnly` + `isOptStr(500)` +
+  `affectedKeys` d'update, inclus dans le déploiement de règles en attente),
+  assainissement http(s)/chemin local dans `saveEmployee` (même politique
+  que le logo), saisie avec aperçu dans `TeamView`, avatar photo ou
+  initiales dans la liste des laveurs.
+- **Décisions de non-modélisation (assumées, révisables sur besoin avéré)** :
+  - *Équipements de baie structurés* : `equipmentLabel` (texte libre) conservé
+    en V1. Aucune prestation ne déclare d'équipements requis aujourd'hui :
+    un champ structuré n'aurait rien à faire appliquer (§8 ne le consomme pas).
+  - *Planning/shifts et niveau de maîtrise (`employee_shifts`,
+    `proficiency_level` du §10.5)* : non modélisés. Les statuts manuels
+    (DISPONIBLE/OCCUPÉ/PAUSE/ABSENT), les compétences par prestation et les
+    bornes d'équipe couvrent déjà l'affectation (§6.3/§6.4) ; un planning
+    n'a de valeur que si la station planifie des roulements datés.
+  - *Catégories de travail autorisées par laveur (§6.1)* : non modélisé —
+    les compétences par prestation expriment déjà le périmètre autorisé.
+- **Tests** : règles §5/§6 déjà couvertes par les suites affectation/file/
+  workflow (compatibilités, maintenance, refus pause/absent/capacité,
+  compétences, équipes) — suite totale **39/39 ✅**, `tsc` ✅, build ✅.
+- **Fichiers** : `BaysView.tsx`, `TeamView.tsx`, `catalogRepository.ts`,
+  `types/domain.ts`, `firestore.rules`, `firebase-blueprint.json`.
+- **Migrations** : aucune ; `photoUrl` part dans le même déploiement de
+  `firestore.rules` que le logo (Phase 2).
+
+## Phase 4 — File d'attente intelligente (2026-12-28, en cours)
+
+- **Anomalie A5 corrigée (§7.6)** : `swapQueueOrder` exige désormais l'acteur
+  (`userId`, `userName`) et écrit, **dans la même transaction** que l'échange
+  de séquences, un événement `QUEUE_REORDERED` par commande (descriptions
+  produites par le helper pur `describeQueueSwap`, testé). La chronologie du
+  dossier retrace donc chaque réordonnancement manuel, comme les changements
+  de priorité.
+- **Déjà conforme, inchangé** : position calculée (priorité → séquence),
+  jamais stockée ; alertes par seuil configurable ; ETA indicative simulée
+  sur les baies ; filtres/tris ; boutons Monter/Descendre mobile.
+  Glisser-déposer desktop (§7.6, « éventuellement ») : non retenu en V1.
+- **Tests** : `describeQueueSwap` couvert (1 cas) — **39/39 ✅**, `tsc` ✅,
+  build ✅. Reste le rejeu 2-clients simultanés sur émulateur (§17) qui
+  clôture les Phases 4-5 ensemble (Java requis, cf. Phase 1).
+- **Fichiers** : `queueService.ts`, `operationsRepository.ts`,
+  `QueueView.tsx`, `queueService.test.ts`.
+- **Migrations** : aucune.
+
+**Prochaine étape :** Phase 5 — clôture du moteur d'affectation (réaffectation
+déjà revérifiée en transaction ; dérogation motivée §8.5 à arbitrer),
+Phase 6 (workflow : assertions déjà posées au démarrage), puis Phase 7
+(caisse : plafonnement du versement au reste dû en transaction).
