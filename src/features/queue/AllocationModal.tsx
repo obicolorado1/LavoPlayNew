@@ -74,6 +74,7 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
   const canConfirmManual =
     manualBayCheck.ok &&
     manualWorkers.length >= analysis.minTeamSize &&
+    manualWorkers.length <= analysis.maxTeamSize &&
     manualSkillsOk;
 
   const handleAssign = async (

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { validateAssignmentCompatibility } from '../assignmentValidation';
+import { makeBay, makeEmployee, makeOrder, makeSnapshot, makeVehicleCategory } from './fixtures';
+
+const cats = [makeVehicleCategory()];
+
+describe('validation transactionnelle d’affectation (A1 / Phase 5)', () => {
+  it('accepte une baie compatible, un laveur compétent et une taille dans les bornes', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay(),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+  });
+
+  it('refuse une baie trop petite pour le véhicule (gabarit)', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay({ vehicleSizeLimit: 'S' }),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/Gabarit/);
+  });
+
+  it('refuse une baie ne prenant pas en charge la prestation', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay({ compatibleServiceCategoryIds: ['sc-autre'] }),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/Prestation non prise en charge/);
+  });
+
+  it('refuse une équipe incomplète pour les compétences requises', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay(),
+      workers: [makeEmployee({ skillServiceIds: ['srv-autre'] })],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/compétences requises/);
+  });
+
+  it('refuse une équipe sous le minimum requis par la prestation', () => {
+    const order = makeOrder({
+      servicesSnapshot: [makeSnapshot({ requiredTeamSizeMin: 2, requiredTeamSizeMax: 3 })],
+    });
+    const result = validateAssignmentCompatibility({
+      order,
+      bay: makeBay(),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/Équipe trop petite/);
+  });
+
+  it('refuse une équipe au-dessus du maximum autorisé', () => {
+    const order = makeOrder({
+      servicesSnapshot: [makeSnapshot({ requiredTeamSizeMin: 1, requiredTeamSizeMax: 1 })],
+    });
+    const result = validateAssignmentCompatibility({
+      order,
+      bay: makeBay(),
+      workers: [makeEmployee(), makeEmployee({ id: 'emp-2', firstName: 'Mariam' })],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/Équipe trop grande/);
+  });
+
+  it('préserve la sémantique historique : listes de compatibilité vides = aucune restriction', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay({ compatibleServiceCategoryIds: [], compatibleVehicleCategoryIds: [] }),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(true);
+  });
+});

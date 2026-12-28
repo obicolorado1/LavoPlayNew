@@ -291,3 +291,22 @@ transaction. Toute évolution passe par les tests de la Phase 1 (§19.5/§19.7).
 (fondations + harnais de tests du moteur). Aucune suppression massive
 n'est proposée ; les seuls retraits candidats (A8/A9) sont des doublons
 sans usage, à confirmer en Phase 8.*
+
+---
+
+## Addendum post-Phase 0 (2026-12-28) — Gate G1 et correctif A1
+
+- **Gate G1 tranchée par le propriétaire : Option A** (Firebase/Firestore
+  conservé et durci ; Neon/PostgreSQL écarté pour l'instant). Le §8 ci-dessus
+  demeure le contexte historique de la décision.
+- **A1/A1-bis corrigés** : validateur pur partagé
+  `src/services/assignmentValidation.ts`, invoqué dans les transactions
+  d'affectation/réaffectation (relecture de la catégorie véhicule en
+  transaction) et assertion d'affectation valide au démarrage ;
+  `AllocationModal` borne aussi la sélection manuelle au `maxTeamSize`.
+  Couverture : `assignmentValidation.test.ts` (7 tests) — suite totale
+  26/26 verte. Reste le rejeu sur émulateur Firestore (Java ≥ 21 requis,
+  absent de l'environnement d'audit) pour la concurrence du §17.
+- **A10 résolu en pratique** : `bun install` (lockfile canonique) synchronise
+  Vitest et les peers (`react-is`) ; build vert sans installation `--no-save`.
+- **Matrice rôles/permissions** publiée dans `docs/ROLES_PERMISSIONS.md`.

@@ -85,7 +85,13 @@ export function workerCoversSkills(workers: Employee[], requiredServiceIds: stri
   return requiredServiceIds.every((sid) => covered.has(sid));
 }
 
-function getOrderRequirements(order: WashOrder) {
+/**
+ * Exigences déduites du snapshot de commande (services, catégories,
+ * tailles d'équipe min/max). Partagé par l'analyse de suggestions et par
+ * la validation transactionnelle (`assignmentValidation.ts`) afin que
+ * l'UI et la couche données appliquent exactement les mêmes règles.
+ */
+export function getOrderRequirements(order: WashOrder) {
   const requiredServiceIds = [...new Set(order.servicesSnapshot.map((s) => s.serviceId))];
   const requiredCategoryIds = [...new Set(order.servicesSnapshot.map((s) => s.categoryId))];
   const minTeamSize = Math.max(

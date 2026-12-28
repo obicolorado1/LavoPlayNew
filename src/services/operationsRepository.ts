@@ -4,6 +4,7 @@ import {
   runTransaction,
   serverTimestamp,
   updateDoc,
+  type Transaction,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../lib/firebase';
 import { clampInt, clampStr, formatTicketNumber, getDayKey } from '../lib/format';
@@ -15,14 +16,38 @@ import {
 } from '../lib/saasPlans';
 import type {
   AllocationMode,
+  Bay,
+  Employee,
   OrderServiceSnapshot,
   PlanId,
   PriorityLevel,
   Station,
+  VehicleCategory,
   WashOrder,
   WashOrderStatus,
 } from '../types/domain';
+import { validateAssignmentCompatibility } from './assignmentValidation';
 import { canTransition } from './washWorkflowService';
+
+/**
+ * Lit (dans la transaction en cours) la catégorie du véhicule de la
+ * commande, pour revérifier la compatibilité de la baie côté données
+ * (anomalie A1 / Phase 5). Tableau vide si la catégorie est absente :
+ * le validateur ignore alors le contrôle de gabarit, comme l'analyse.
+ */
+async function readOrderVehicleCategories(
+  tx: Transaction,
+  stationId: string,
+  vehicleCategoryId: string | undefined,
+): Promise<VehicleCategory[]> {
+  if (!vehicleCategoryId) return [];
+  const snap = await tx.get(
+    doc(db, 'stations', stationId, 'vehicleCategories', vehicleCategoryId),
+  );
+  return snap.exists()
+    ? [{ id: snap.id, ...(snap.data() as Omit<VehicleCategory, 'id'>) }]
+    : [];
+}
 
 export interface CreateWashOrderInput {
   stationId: string;
@@ -261,6 +286,24 @@ export async function assignOrderResourcesAtomic(input: AssignResourcesInput): P
         workerUpdates.push({ id: ws.id, nextCount: cur + 1 });
       }
 
+      // Revérification transactionnelle (A1/Phase 5) : compatibilité de la
+      // baie, couverture des compétences et taille d'équipe, relues dans
+      // cette transaction — jamais seulement depuis l'état de l'UI (§8.6).
+      const vehicleCategories = await readOrderVehicleCategories(
+        tx,
+        input.stationId,
+        order.vehicleCategoryId,
+      );
+      const compatibility = validateAssignmentCompatibility({
+        order: { id: orderSnap.id, ...order } as WashOrder,
+        bay: { id: baySnap.id, ...bay } as Bay,
+        workers: workerSnaps.map((s) => ({ id: s.id, ...s.data() })) as Employee[],
+        vehicleCategories,
+      });
+      if (!compatibility.ok) {
+        throw new Error(`Affectation refusée : ${compatibility.errors.join(' ')}`);
+      }
+
       tx.update(bayRef, {
         status: 'RESERVED',
         currentWashOrderId: input.orderId,
@@ -366,6 +409,9 @@ export async function transitionWashOrderAtomic(params: {
       const workerSnaps = await Promise.all(
         workerIds.map((wid) => tx.get(doc(db, 'stations', params.stationId, 'employees', wid))),
       );
+      const assignmentSnap = assignmentId
+        ? await tx.get(doc(db, 'stations', params.stationId, 'assignments', assignmentId))
+        : null;
 
       const orderPatch: Record<string, unknown> = {
         status: params.targetStatus,
@@ -653,6 +699,28 @@ export async function reassignOrderResourcesAtomic(input: AssignResourcesInput):
           throw new Error(`${wd.firstName} a atteint sa capacité maximale.`);
         }
         workerNames.push(`${wd.firstName} ${wd.lastName}`.trim());
+      }
+
+      // Revérification transactionnelle (A1/Phase 5), avant toute écriture :
+      // même baie = compatibilité seule (statut synthétique AVAILABLE) ;
+      // nouvelle baie = elle est déjà vérifiée AVAILABLE ci-dessus.
+      const vehicleCategories = await readOrderVehicleCategories(
+        tx,
+        input.stationId,
+        order.vehicleCategoryId,
+      );
+      const finalWorkers = uniqueWorkers.map((wid) => {
+        const snap = snapMap.get(wid)!;
+        return { id: snap.id, ...snap.data() } as Employee;
+      });
+      const compatibility = validateAssignmentCompatibility({
+        order,
+        bay: { id: newBaySnap.id, ...newBay, status: 'AVAILABLE' } as Bay,
+        workers: finalWorkers,
+        vehicleCategories,
+      });
+      if (!compatibility.ok) {
+        throw new Error(`Réaffectation refusée : ${compatibility.errors.join(' ')}`);
       }
 
       // Release old bay if changed

@@ -2330,7 +2330,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 2 | Personnalisation de la station | ⬜ À faire (socle existant à durcir) | Catalogue/tarifs déjà présents (§4) |
 | 3 | Baies et équipe | ⬜ À faire (socle existant à durcir) | Baies/compétences déjà présents (§5-§6) |
 | 4 | File d'attente intelligente | ⬜ À faire (socle existant à durcir + tests concurrence) | §7 |
-| 5 | Moteur d'affectation | ⬜ À faire (socle existant + **P0 : revérification transactionnelle**) | §8, anomalie A1 de l'audit |
+| 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis corrigés et testés (moteur pur) le 2026-12-28 ; reste : rejeu sur émulateur (concurrence) |
 | 6 | Workflow de lavage | ⬜ À faire (socle existant à durcir) | §9 |
 | 7 | Caisse et tableau de bord | ⬜ À faire (socle existant à durcir) | §13.8, §13.1 |
 | 8 | Design system et UI/UX | ⬜ À faire (découpage des fichiers > 230 lignes inclus) | §14 |
@@ -2362,3 +2362,39 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
   À corriger en Phase 5 avant de déclarer le moteur fiable.
 - **Prochaine étape** : trancher la Gate G1 (conserver Firebase vs migrer vers
   Neon/PostgreSQL+API), puis Phase 1 (fondations : tests, validation, contrats).
+
+## Phase 1 — Architecture et fondations (2026-12-28) — Option A actée
+
+- **Gate G1 tranchée par le propriétaire : Option A — Firebase/Firestore conservé.**
+  Le backend Neon/PostgreSQL du §2.2 est écarté pour l'instant ; la frontière
+  « serveur » est `firestore.rules` + les transactions des repositories.
+  Le mapping du §10 de l'audit reste le plan d'une migration future éventuelle.
+- **Anomalie P0 (A1) corrigée** — nouveau validateur pur partagé
+  `src/services/assignmentValidation.ts` (compatibilité de baie au regard du
+  gabarit et des catégories, couverture des compétences, bornes min/max
+  d'équipe via `getOrderRequirements` exporté), appelé **dans** les
+  transactions `assignOrderResourcesAtomic` et `reassignOrderResourcesAtomic`
+  après relecture de la catégorie véhicule en transaction ; assertion au
+  démarrage (A1-bis : baie toujours liée + affectation `ACTIVE` requises) ;
+  gate UI `<= maxTeamSize` alignée dans `AllocationModal`.
+- **Contrat rôles/permissions documenté** : `docs/ROLES_PERMISSIONS.md`
+  (matrice OWNER/MANAGER/RECEPTIONIST/WASHER par collection selon les règles,
+  session Gérant PIN et ses presets, admin plateforme).
+- **Outillage** : `bun.lock` synchronisé avec Vitest (`bun install` canonique,
+  build vert sans correctif manuel — A10 résolu) ; `.nvmrc` (Node 22) et
+  `engines.node` épinglés. TS `strict`/Zod : **non adoptés** en Phase 1
+  (éviter un chantier transversal) ; la validation des entrées critiques
+  passe désormais par le validateur central ci-dessus + les `clamp*`/règles.
+- **Tests** : `assignmentValidation.test.ts` (7 cas) ajouté — **26/26 tests ✅**,
+  `tsc --noEmit` ✅, `vite build` ✅.
+- **Fichiers** : `assignmentValidation.ts` (nouveau), `operationsRepository.ts`,
+  `resourceAllocationService.ts` (export), `AllocationModal.tsx`,
+  `package.json`/`bun.lock`, `.nvmrc`, `docs/ROLES_PERMISSIONS.md`, ce journal.
+- **Migrations** : aucune (Option A — pas de PostgreSQL).
+- ¹ **Reste renvoyé à la Phase 5** : rejeu des transactions sur émulateur
+  Firestore (exige Java ≥ 21, absent de l'environnement d'audit) pour les
+  cas de concurrence du §17. Le validateur pur, lui, est testé unitairement.
+
+**Prochaine étape :** Phase 2 (personnalisation : logo station, réorganisation
+des catégories dans l'UI, compatibilité service↔véhicule appliquée), puis
+Phases 3-4, avant de clore la Phase 5 par les tests émulateur.
