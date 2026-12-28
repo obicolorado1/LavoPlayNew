@@ -19,6 +19,7 @@ import type {
   VehicleCategory,
   WashOrder,
 } from '../types/domain';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useAuth } from './AuthContext';
 import { syncPendingDraftsNow } from './pendingDraftsSync';
 import { hydrateStationCache } from './stationCacheHydration';
@@ -164,9 +165,29 @@ export function StationDataProvider({ children }: { children: ReactNode }) {
         syncingDrafts,
         setSyncingDrafts,
         refreshPendingDrafts,
+        includeFailed: true,
       }),
     [activeStationId, user, actorDisplayName, syncingDrafts, refreshPendingDrafts],
   );
+
+  const isOnline = useOnlineStatus();
+
+  // Phase 9 (§15.2) : rejeu automatique des brouillons éligibles au
+  // retour de la connexion (et au démarrage si des brouillons
+  // subsistent). La sélection politique (plafond + backoff) empêche
+  // toute boucle de réessai ; le rejeu manuel reste toujours possible.
+  useEffect(() => {
+    if (!isOnline || !activeStationId || !user || pendingDrafts.length === 0) return;
+    void syncPendingDraftsNow({
+      activeStationId,
+      user,
+      actorDisplayName,
+      syncingDrafts,
+      setSyncingDrafts,
+      refreshPendingDrafts,
+      includeFailed: false,
+    });
+  }, [isOnline, activeStationId, user, pendingDrafts.length]);
 
   const activeCashSession = cashSessions.find((s) => s.status === 'OPEN') ?? null;
 

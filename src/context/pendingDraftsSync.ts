@@ -1,9 +1,10 @@
 import type { User } from 'firebase/auth';
 import type { Dispatch, SetStateAction } from 'react';
-import { offlineDb } from '../lib/offlineDb';
+import { logSyncJournal, offlineDb } from '../lib/offlineDb';
+import { backoffDelayMs, selectDraftsToSync } from '../lib/pendingDraftsSyncPolicy';
 import { createWashOrderAtomic } from '../services/operationsRepository';
 
-/** Paramètres de la synchronisation des brouillons hors ligne (Phase 8). */
+/** Paramètres de la synchronisation des brouillons hors ligne (Phase 8/9). */
 export interface SyncPendingDraftsParams {
   activeStationId: string | null;
   user: User | null;
@@ -11,17 +12,26 @@ export interface SyncPendingDraftsParams {
   syncingDrafts: boolean;
   setSyncingDrafts: Dispatch<SetStateAction<boolean>>;
   refreshPendingDrafts: () => Promise<void>;
+  /**
+   * false = rejeu automatique (reconnexion) : sélection politique
+   * (plafond de tentatives + backoff). true = rejeu manuel explicite :
+   * tous les brouillons de la station sont rejoués, échecs inclus.
+   */
+  includeFailed: boolean;
 }
 
 /**
- * Joue les brouillons Dexie en attente via la transaction de création
- * idempotente (une commande par clé) ; échecs marqués FAILED.
- * Extrait du callback du provider (Phase 8).
+ * Joue les brouillons Dexie éligibles via la transaction de création
+ * idempotente (une commande par clé), par ordre de création.
+ * Chaque tentative est journalisée ; les échecs sont marqués FAILED
+ * avec le prochain essai automatique en backoff exponentiel.
+ * Le serveur reste la seule autorité : un brouillon ne devient une
+ * commande officielle qu'après confirmation de la transaction (§15.2).
  */
 export async function syncPendingDraftsNow(
   p: SyncPendingDraftsParams,
 ): Promise<{ synced: number; failed: number }> {
-  const { activeStationId, user, actorDisplayName, syncingDrafts, setSyncingDrafts, refreshPendingDrafts } =
+  const { activeStationId, user, actorDisplayName, syncingDrafts, setSyncingDrafts, refreshPendingDrafts, includeFailed } =
     p;
   if (!activeStationId || !user || syncingDrafts) return { synced: 0, failed: 0 };
   setSyncingDrafts(true);
@@ -32,11 +42,14 @@ export async function syncPendingDraftsNow(
       .where('stationId')
       .equals(activeStationId)
       .toArray();
-    for (const draft of drafts) {
+    const selected = selectDraftsToSync(drafts, Date.now(), { includeFailed });
+    for (const draft of selected) {
+      const attempts = draft.attempts + 1;
       try {
         await offlineDb.pendingDrafts.update(draft.idempotencyKey, {
           syncStatus: 'SYNCING',
-          attempts: draft.attempts + 1,
+          attempts,
+          nextAttemptAtMs: undefined,
         });
         await createWashOrderAtomic({
           stationId: activeStationId,
@@ -61,11 +74,29 @@ export async function syncPendingDraftsNow(
         });
         await offlineDb.pendingDrafts.delete(draft.idempotencyKey);
         synced++;
+        await logSyncJournal({
+          stationId: activeStationId,
+          idempotencyKey: draft.idempotencyKey,
+          result: 'SYNCED',
+          attempts,
+          atMs: Date.now(),
+        });
       } catch (err) {
         failed++;
+        const message = err instanceof Error ? err.message : 'Erreur de synchronisation';
         await offlineDb.pendingDrafts.update(draft.idempotencyKey, {
           syncStatus: 'FAILED',
-          lastError: err instanceof Error ? err.message : 'Erreur de synchronisation',
+          attempts,
+          lastError: message,
+          nextAttemptAtMs: Date.now() + backoffDelayMs(attempts),
+        });
+        await logSyncJournal({
+          stationId: activeStationId,
+          idempotencyKey: draft.idempotencyKey,
+          result: 'FAILED',
+          error: message,
+          attempts,
+          atMs: Date.now(),
         });
       }
     }
