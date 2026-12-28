@@ -1,0 +1,6 @@
+{
+  "name": "LavoFlow",
+  "description": "Application professionnelle mobile-first de gestion intelligente de station de lavage automobile (Côte d'Ivoire, FCFA) : file d'attente FIFO, affectation atomique baies et laveurs, workflow qualité, caisse et PWA hors ligne.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

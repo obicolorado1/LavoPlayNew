@@ -1,0 +1,442 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil applicatif non sensible d'un utilisateur authentifie.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "activeStationId": { "type": "string", "maxLength": 128 },
+        "stationIds": { "type": "array", "description": "Liste bornee (max 10) des IDs de stations" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "stationIds", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Informations PII isolees de l'utilisateur.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "Station": {
+      "title": "Station",
+      "description": "Tenant SaaS representant une station de lavage automobile avec abonnement et quotas.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 80 },
+        "commune": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "currency": { "type": "string", "enum": ["XOF"] },
+        "timezone": { "type": "string", "maxLength": 60 },
+        "openingHours": { "type": "string", "maxLength": 120 },
+        "receiptFooter": { "type": "string", "maxLength": 200 },
+        "queueAlertMinutes": { "type": "integer" },
+        "allocationMode": { "type": "string", "enum": ["ASSISTED", "AUTO"] },
+        "nextQueueSequence": { "type": "integer" },
+        "nextTicketSequence": { "type": "integer" },
+        "nextReceiptSequence": { "type": "integer" },
+        "nextInvoiceSequence": { "type": "integer" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "demoSeeded": { "type": "boolean" },
+        "planId": { "type": "string", "enum": ["FREE_TRIAL", "STARTER", "PRO", "ENTERPRISE"] },
+        "subscriptionStatus": { "type": "string", "enum": ["TRIALING", "ACTIVE", "PAST_DUE", "SUSPENDED"] },
+        "billingCycle": { "type": "string", "enum": ["MONTHLY", "YEARLY"] },
+        "trialEndsAtMs": { "type": "integer" },
+        "currentPeriodEndMs": { "type": "integer" },
+        "maxBays": { "type": "integer" },
+        "maxEmployees": { "type": "integer" },
+        "maxMembers": { "type": "integer" },
+        "maxOrdersPerMonth": { "type": "integer" },
+        "monthlyOrderCount": { "type": "integer" },
+        "currentPeriodKey": { "type": "string", "maxLength": 10 },
+        "suspendedReason": { "type": "string", "maxLength": 240 },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "currency", "queueAlertMinutes", "allocationMode", "nextQueueSequence", "nextTicketSequence", "nextReceiptSequence", "ownerId", "createdAt", "updatedAt"]
+    },
+    "StationMember": {
+      "title": "StationMember",
+      "description": "Membre et role RBAC rattache a une station.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "RECEPTIONIST", "WASHER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "inviteCode": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "StationInvitation": {
+      "title": "StationInvitation",
+      "description": "Invitation securisee permettant a un collaborateur de rejoindre une station avec un role defini.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "stationId": { "type": "string", "maxLength": 128 },
+        "stationName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["MANAGER", "RECEPTIONIST", "WASHER"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REVOKED"] },
+        "invitedBy": { "type": "string", "maxLength": 128 },
+        "invitedByName": { "type": "string", "maxLength": 100 },
+        "expiresAtMs": { "type": "integer" },
+        "acceptedBy": { "type": "string", "maxLength": 128 },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "stationId", "stationName", "email", "role", "status", "invitedBy", "invitedByName", "expiresAtMs", "createdAt", "updatedAt"]
+    },
+    "BillingRequest": {
+      "title": "BillingRequest",
+      "description": "Demande d'activation ou de renouvellement d'abonnement SaaS soumise par le proprietaire.",
+      "type": "object",
+      "properties": {
+        "stationId": { "type": "string", "maxLength": 128 },
+        "stationName": { "type": "string", "maxLength": 120 },
+        "requestedBy": { "type": "string", "maxLength": 128 },
+        "requestedByName": { "type": "string", "maxLength": 100 },
+        "requestedByEmail": { "type": "string", "maxLength": 200 },
+        "targetPlanId": { "type": "string", "enum": ["STARTER", "PRO", "ENTERPRISE"] },
+        "billingCycle": { "type": "string", "enum": ["MONTHLY", "YEARLY"] },
+        "amountXof": { "type": "integer" },
+        "paymentChannel": { "type": "string", "enum": ["WAVE", "ORANGE_MONEY", "MTN_MOMO", "CARD", "BANK_TRANSFER"] },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAtMs": { "type": "integer" },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["stationId", "stationName", "requestedBy", "requestedByName", "targetPlanId", "billingCycle", "amountXof", "paymentChannel", "paymentReference", "status", "createdAtMs", "createdAt", "updatedAt"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Facture SaaS numerotee emise lors de l'activation d'un abonnement.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "stationId": { "type": "string", "maxLength": 128 },
+        "stationName": { "type": "string", "maxLength": 120 },
+        "planId": { "type": "string", "enum": ["FREE_TRIAL", "STARTER", "PRO", "ENTERPRISE"] },
+        "billingCycle": { "type": "string", "enum": ["MONTHLY", "YEARLY"] },
+        "amountXof": { "type": "integer" },
+        "paymentChannel": { "type": "string", "maxLength": 40 },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["PAID", "VOID"] },
+        "issuedAtMs": { "type": "integer" },
+        "periodStartMs": { "type": "integer" },
+        "periodEndMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "stationId", "stationName", "planId", "billingCycle", "amountXof", "status", "issuedAtMs", "periodStartMs", "periodEndMs", "createdAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Entree d'audit immuable des actions sensibles au sein d'un tenant.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "enum": ["TEAM", "CATALOG", "STATION", "FINANCE", "BILLING", "SECURITY"] },
+        "summary": { "type": "string", "maxLength": 320 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "category", "summary", "actorId", "actorName", "createdAtMs", "createdAt"]
+    },
+    "VehicleCategory": {
+      "title": "VehicleCategory",
+      "description": "Categorie de vehicule personnalisable.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 200 },
+        "sizeClass": { "type": "string", "enum": ["XS", "S", "M", "L", "XL"] },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sizeClass", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "ServiceCategory": {
+      "title": "ServiceCategory",
+      "description": "Categorie de prestation.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 200 },
+        "color": { "type": "string", "maxLength": 20 },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "color", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Prestation individuelle avec tarification par categorie de vehicule et options.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 280 },
+        "estimatedDurationMinutes": { "type": "integer" },
+        "requiredTeamSizeMin": { "type": "integer" },
+        "requiredTeamSizeMax": { "type": "integer" },
+        "basePriceXof": { "type": "integer" },
+        "pricesByCategory": { "type": "object" },
+        "compatibleVehicleCategoryIds": { "type": "array" },
+        "options": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "name", "estimatedDurationMinutes", "requiredTeamSizeMin", "requiredTeamSizeMax", "basePriceXof", "isActive", "createdAt", "updatedAt"]
+    },
+    "ServicePackage": {
+      "title": "ServicePackage",
+      "description": "Forfait ou pack combinant plusieurs prestations.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 280 },
+        "priceXof": { "type": "integer" },
+        "serviceIds": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "priceXof", "serviceIds", "isActive", "createdAt", "updatedAt"]
+    },
+    "Bay": {
+      "title": "Bay",
+      "description": "Baie physique de lavage avec compatibilites et statut operationnel temps reel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 240 },
+        "vehicleSizeLimit": { "type": "string", "enum": ["XS", "S", "M", "L", "XL"] },
+        "status": { "type": "string", "enum": ["AVAILABLE", "RESERVED", "OCCUPIED", "CLEANING", "MAINTENANCE", "OUT_OF_SERVICE"] },
+        "isActive": { "type": "boolean" },
+        "compatibleServiceCategoryIds": { "type": "array" },
+        "compatibleVehicleCategoryIds": { "type": "array" },
+        "equipmentLabel": { "type": "string", "maxLength": 160 },
+        "currentWashOrderId": { "type": "string", "maxLength": 128 },
+        "currentTicketNumber": { "type": "string", "maxLength": 40 },
+        "currentVehicleLabel": { "type": "string", "maxLength": 120 },
+        "currentRegistration": { "type": "string", "maxLength": 30 },
+        "currentWorkerNames": { "type": "array" },
+        "assignedAtMs": { "type": "integer" },
+        "startedAtMs": { "type": "integer" },
+        "estimatedDurationMinutes": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "vehicleSizeLimit", "status", "isActive", "compatibleServiceCategoryIds", "compatibleVehicleCategoryIds", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Profil laveur avec competences et disponibilite.",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["AVAILABLE", "BUSY", "BREAK", "ABSENT", "OFFLINE"] },
+        "skillServiceIds": { "type": "array" },
+        "maxConcurrentAssignments": { "type": "integer" },
+        "currentAssignmentCount": { "type": "integer" },
+        "completedTodayCount": { "type": "integer" },
+        "lastCompletedDayKey": { "type": "string", "maxLength": 10 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["firstName", "lastName", "status", "skillServiceIds", "maxConcurrentAssignments", "currentAssignmentCount", "isActive", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Client de la station de lavage.",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "visitCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["firstName", "visitCount", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Vehicule associe a un client ou a un passage.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "vehicleCategoryId": { "type": "string", "maxLength": 128 },
+        "registrationNumber": { "type": "string", "maxLength": 30 },
+        "brand": { "type": "string", "maxLength": 60 },
+        "model": { "type": "string", "maxLength": 60 },
+        "color": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vehicleCategoryId", "createdAt", "updatedAt"]
+    },
+    "WashOrder": {
+      "title": "WashOrder",
+      "description": "Dossier operationnel de lavage.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["QUEUED", "ASSIGNED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_PICKUP", "DELIVERED", "CANCELLED"] },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIAL", "PAID"] },
+        "queueSequence": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["NORMAL", "PRIORITY", "URGENT"] },
+        "vehicleCategoryId": { "type": "string", "maxLength": 128 },
+        "vehicleCategoryName": { "type": "string", "maxLength": 60 },
+        "vehicleLabel": { "type": "string", "maxLength": 120 },
+        "servicesSnapshot": { "type": "array" },
+        "subtotalXof": { "type": "integer" },
+        "discountXof": { "type": "integer" },
+        "totalXof": { "type": "integer" },
+        "amountPaidXof": { "type": "integer" },
+        "estimatedDurationMinutes": { "type": "integer" },
+        "arrivalAtMs": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketNumber", "status", "paymentStatus", "queueSequence", "priority", "vehicleCategoryId", "vehicleCategoryName", "vehicleLabel", "servicesSnapshot", "subtotalXof", "discountXof", "totalXof", "amountPaidXof", "estimatedDurationMinutes", "arrivalAtMs", "createdBy", "createdAt", "updatedAt"]
+    },
+    "WashOrderEvent": {
+      "title": "WashOrderEvent",
+      "description": "Entree d'audit immuable sur un dossier de lavage.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 320 },
+        "performedBy": { "type": "string", "maxLength": 128 },
+        "performedByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "description", "performedBy", "performedByName", "createdAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Historique et etat des affectations baie + laveurs.",
+      "type": "object",
+      "properties": {
+        "washOrderId": { "type": "string", "maxLength": 128 },
+        "ticketNumber": { "type": "string", "maxLength": 40 },
+        "bayId": { "type": "string", "maxLength": 128 },
+        "bayName": { "type": "string", "maxLength": 60 },
+        "workerIds": { "type": "array" },
+        "workerNames": { "type": "array" },
+        "allocationMode": { "type": "string", "enum": ["ASSISTED", "AUTO", "MANUAL"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "RELEASED", "REASSIGNED"] },
+        "assignedBy": { "type": "string", "maxLength": 128 },
+        "assignedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["washOrderId", "ticketNumber", "bayId", "bayName", "workerIds", "workerNames", "allocationMode", "status", "assignedBy", "assignedAtMs", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Encaissement financier entier XOF.",
+      "type": "object",
+      "properties": {
+        "washOrderId": { "type": "string", "maxLength": 128 },
+        "ticketNumber": { "type": "string", "maxLength": 40 },
+        "receiptNumber": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "MOBILE_MONEY", "CARD"] },
+        "amountXof": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PAID"] },
+        "receivedBy": { "type": "string", "maxLength": 128 },
+        "receivedByName": { "type": "string", "maxLength": 100 },
+        "paidAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["washOrderId", "ticketNumber", "receiptNumber", "paymentMethod", "amountXof", "status", "receivedBy", "receivedByName", "paidAtMs", "createdAt"]
+    },
+    "CashSession": {
+      "title": "CashSession",
+      "description": "Session journaliere de caisse.",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "openingAmountXof": { "type": "integer" },
+        "closingAmountXof": { "type": "integer" },
+        "totalCollectedXof": { "type": "integer" },
+        "collectedCashXof": { "type": "integer" },
+        "collectedMobileMoneyXof": { "type": "integer" },
+        "collectedCardXof": { "type": "integer" },
+        "expectedCashXof": { "type": "integer" },
+        "varianceXof": { "type": "integer" },
+        "paymentCount": { "type": "integer" },
+        "openedBy": { "type": "string", "maxLength": 128 },
+        "openedByName": { "type": "string", "maxLength": 100 },
+        "openedAtMs": { "type": "integer" },
+        "closedByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status", "openingAmountXof", "totalCollectedXof", "paymentCount", "openedBy", "openedByName", "openedAtMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Profils utilisateurs non sensibles." },
+    "/users/{userId}/private/{docId}": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "PII privees de l'utilisateur." },
+    "/invitations/{inviteCode}": { "schema": { "$ref": "#/entities/StationInvitation" }, "description": "Invitations collaborateurs multi-tenant." },
+    "/billingRequests/{requestId}": { "schema": { "$ref": "#/entities/BillingRequest" }, "description": "Demandes d'abonnement SaaS en attente de validation plateforme." },
+    "/stations/{stationId}": { "schema": { "$ref": "#/entities/Station" }, "description": "Tenants SaaS stations de lavage." },
+    "/stations/{stationId}/members/{memberId}": { "schema": { "$ref": "#/entities/StationMember" }, "description": "Membres et roles RBAC par station." },
+    "/stations/{stationId}/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLogEntry" }, "description": "Journal d'audit immuable par station." },
+    "/stations/{stationId}/managers/{managerId}": { "description": "Profils gerants acces PIN 5 chiffres (hash SHA-256 sale) et permissions granulaires." },
+    "/stations/{stationId}/internalMessages/{messageId}": { "description": "Chat interne temps reel Owner <-> Gerant." },
+    "/supportThreads/{stationId}": { "description": "Fils de support temps reel Station cliente <-> Webmaster." },
+    "/supportThreads/{stationId}/messages/{messageId}": { "description": "Messages immuables du support plateforme." },
+    "/stations/{stationId}/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/InvoiceRecord" }, "description": "Factures SaaS numerotees par station." },
+    "/stations/{stationId}/vehicleCategories/{categoryId}": { "schema": { "$ref": "#/entities/VehicleCategory" }, "description": "Categories de vehicules." },
+    "/stations/{stationId}/serviceCategories/{categoryId}": { "schema": { "$ref": "#/entities/ServiceCategory" }, "description": "Categories de prestations." },
+    "/stations/{stationId}/services/{serviceId}": { "schema": { "$ref": "#/entities/ServiceItem" }, "description": "Catalogue des prestations." },
+    "/stations/{stationId}/packages/{packageId}": { "schema": { "$ref": "#/entities/ServicePackage" }, "description": "Forfaits et packs." },
+    "/stations/{stationId}/bays/{bayId}": { "schema": { "$ref": "#/entities/Bay" }, "description": "Baies de lavage." },
+    "/stations/{stationId}/employees/{employeeId}": { "schema": { "$ref": "#/entities/Employee" }, "description": "Laveurs et competences." },
+    "/stations/{stationId}/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Clients de la station." },
+    "/stations/{stationId}/vehicles/{vehicleId}": { "schema": { "$ref": "#/entities/Vehicle" }, "description": "Vehicules enregistres." },
+    "/stations/{stationId}/washOrders/{orderId}": { "schema": { "$ref": "#/entities/WashOrder" }, "description": "Commandes de lavage et file d'attente." },
+    "/stations/{stationId}/washOrders/{orderId}/events/{eventId}": { "schema": { "$ref": "#/entities/WashOrderEvent" }, "description": "Journal immuable d'evenements." },
+    "/stations/{stationId}/assignments/{assignmentId}": { "schema": { "$ref": "#/entities/Assignment" }, "description": "Historique des affectations." },
+    "/stations/{stationId}/payments/{paymentId}": { "schema": { "$ref": "#/entities/Payment" }, "description": "Paiements et recus." },
+    "/stations/{stationId}/cashSessions/{sessionId}": { "schema": { "$ref": "#/entities/CashSession" }, "description": "Sessions de caisse." }
+  }
+}
