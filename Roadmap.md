@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (10 passes) | 2026-12-28 — + App.tsx et AuthContext découpés ; reste 11 fichiers > 230 l. (StationOnboarding en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (11 passes) | 2026-12-28 — + onboarding et plan des baies découpés ; reste 9 fichiers > 230 l. (ManagerPinModal en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2860,3 +2860,24 @@ CashRegisterView (256), BaysSettingsTab (245), StationDataContext
 
 **Prochaine étape :** onboarding de station et vue des baies, puis le
 reste des vues, avant les Phases 9-10 (PWA/sync, QA complète).
+
+## Phase 8 — 11e passe (2026-12-28) : onboarding et plan des baies
+
+- `StationOnboarding.tsx` 314 l. → 185 l. (création avec quota
+  multi-stations et jonction par invitation inchangées ; variantes
+  plein écran/modale conservées) + `OnboardingModeSwitcher` (41),
+  `CreateStationForm` (155), `JoinStationForm` (57).
+- `BaysView.tsx` 308 l. → 126 l. (changements de statut et libération
+  synchronisée inchangés) + `BayCard` (178, occupation liée ou
+  équipement/compatibilités), `BayReleaseModal` (100, confirmation de
+  libération avec nouveau statut et motif).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 11 → 9.
+
+**Reste de la Phase 8** : ManagerPinModal (287), DispatchCenterView
+(274), CustomersView (274), TeamAccessTab (272), WebmasterSupportTab
+(271), MessagesView (264), CashRegisterView (256), BaysSettingsTab
+(245), StationDataContext (236).
+
+**Prochaine étape :** modale PIN gérant et dispatch, puis les vues
+restantes, avant les Phases 9-10 (PWA/sync, QA complète).
