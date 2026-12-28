@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (6 passes) | 2026-12-28 — + BillingView et AuthScreen découpées ; reste 19 fichiers > 230 l. (QueueView en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (7 passes) | 2026-12-28 — + file d'attente et allocation découpées ; reste 17 fichiers > 230 l. (DashboardView en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2756,4 +2756,32 @@ MessagesView (264), CashRegisterView (256), BaysSettingsTab (245),
 StationDataContext (236).
 
 **Prochaine étape :** suite des vues (file, allocation, dashboard…),
+puis Phases 9-10 (PWA/sync, QA complète dont émulateur si Java).
+
+## Phase 8 — 7e passe (2026-12-28) : file d'attente et allocation
+
+- `QueueView.tsx` 401 l. → 189 l. (état, dérivations `buildQueueViews`
+  + analyse d'allocation, tris/filtres, réordonnancement et priorité
+  historisés inchangés) + `QueueToolbar` (110, en-tête + recherche/tri +
+  filtres segmentés, enveloppée dans un fragment), `QueueOrderCard`
+  (161, carte animée d'un véhicule en attente), `OperationalOrdersList`
+  (57, filtres En cours / Prêts).
+- `AllocationModal.tsx` 382 l. → 228 l. (analyse + dérogation §8.5 +
+  assignation atomique inchangées) + `AllocationSuggestions` (72, mode
+  assisté), `ManualAllocationForm` (183, mode manuel + motif de
+  dérogation).
+- Piège d'extraction corrigé : le marqueur `) : (` du mode assisté
+  apparaît aussi dans l'état vide des suggestions — ancre affinée sur
+  le bloc manuel suivant.
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 19 → 17.
+
+**Reste de la Phase 8** : DashboardView (375), AdminConsoleView (355),
+ServiceEditorModal (349), TeamView (346), App.tsx (334), AuthContext
+(327), StationOnboarding (314), BaysView (308), ManagerPinModal (287),
+DispatchCenterView (274), CustomersView (274), TeamAccessTab (272),
+WebmasterSupportTab (271), MessagesView (264), CashRegisterView (256),
+BaysSettingsTab (245), StationDataContext (236).
+
+**Prochaine étape :** dashboard, console admin et éditeur de service,
 puis Phases 9-10 (PWA/sync, QA complète dont émulateur si Java).
