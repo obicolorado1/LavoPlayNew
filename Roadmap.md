@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (3 passes) | 2026-12-28 — + contexte station découpé (abonnements extraits) ; reste 27 fichiers > 230 l. (WashOrderDetailModal en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (4 passes) | 2026-12-28 — + modale détail et services finance/allocation/plans découpés ; reste 24 fichiers > 230 l. (CatalogSettingsTab en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2682,4 +2682,26 @@ longue (439 → 230 l. : onglets paramètres, billing, auth, file,
 allocation, dashboard, admin, équipe, contexte auth…).
 
 **Prochaine étape :** modale de détail de commande, puis Phases 9-10
+(PWA/sync, QA complète dont émulateur si Java disponible).
+
+## Phase 8 — 4e passe (2026-12-28) : modale de détail et services
+
+- `WashOrderDetailModal.tsx` 470 l. → 195 l. + `OrderSummaryCards`
+  (38), `OrderAssignmentInfo` (45), `OrderServicesSnapshot` (32),
+  `OrderWorkflowActions` (205), `OrderPayForm` (64),
+  `OrderAuditTimeline` (33). Transitions/paiement inchangés.
+- `financeRepository.ts` 294 l. → `./finance/` (`cashSessions.ts` 158,
+  `recordPayment.ts` 138) + baril.
+- `resourceAllocationService.ts` 327 l. → `./allocation/`
+  (`compatibility.ts` 99, `analysis.ts` 188, `autoPlan.ts` 42) + baril.
+- `saasPlans.ts` 263 l. → données dans `saasPlanData.ts` (116),
+  helpers + ré-export dans `saasPlans.ts` (151).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 27 → 24.
+
+**Reste de la Phase 8** : vues et onglets (439 → 230 l.) —
+CatalogSettingsTab, ManagersPinTab, Billing, Auth, file, allocation,
+dashboard, admin, équipe… puis Phases 9-10.
+
+**Prochaine étape :** passes vues/onglets restantes, puis Phases 9-10
 (PWA/sync, QA complète dont émulateur si Java disponible).
