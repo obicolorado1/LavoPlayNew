@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (4 passes) | 2026-12-28 — + modale détail et services finance/allocation/plans découpés ; reste 24 fichiers > 230 l. (CatalogSettingsTab en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (4 passes) | 2026-12-28 — + modale détail et services finance/allocation/plans découpés ; reste 23 fichiers > 230 l. (CatalogSettingsTab en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2697,11 +2697,39 @@ allocation, dashboard, admin, équipe, contexte auth…).
 - `saasPlans.ts` 263 l. → données dans `saasPlanData.ts` (116),
   helpers + ré-export dans `saasPlans.ts` (151).
 - Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
-  Fichiers > 230 lignes : 27 → 24.
+  Fichiers > 230 lignes : 27 → 23.
 
 **Reste de la Phase 8** : vues et onglets (439 → 230 l.) —
 CatalogSettingsTab, ManagersPinTab, Billing, Auth, file, allocation,
 dashboard, admin, équipe… puis Phases 9-10.
 
 **Prochaine étape :** passes vues/onglets restantes, puis Phases 9-10
+(PWA/sync, QA complète dont émulateur si Java disponible).
+
+## Phase 8 — 5e passe (2026-12-28) : onglets Catalogue et Gérants PIN
+
+- `CatalogSettingsTab.tsx` 439 l. → ~60 l. + `VehicleCategoriesSection`
+  (130, ajout + réordonnancement ↑↓ + activation, état d'entrée interne),
+  `ServiceCategoriesSection` (70), `ServicesListSection` (62),
+  `PackagesSection` (59), `PackageEditorModal` (133, formulaire amorcé
+  par effet à l'ouverture). `moveServiceCategory` retiré : défini mais
+  jamais utilisé (aucun bouton associé dans l'UI) — code mort prouvé
+  par `tsc`, conservé dans l'historique git.
+- `ManagersPinTab.tsx` 422 l. → ~55 l. + `ManagersListSection` (141),
+  `ManagerEditorModal` (224), `ManagerPermissionsPicker` (72).
+  Amorçage du formulaire par effet à l'ouverture (création/édition),
+  validation PIN et presets inchangés.
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 23 → 21.
+
+**Reste de la Phase 8** : BillingView (420), AuthScreen (418),
+QueueView (401), AllocationModal (382), DashboardView (375),
+AdminConsoleView (355), ServiceEditorModal (349), TeamView (346),
+App.tsx (334), AuthContext (327), StationOnboarding (314),
+BaysView (308), ManagerPinModal (287), DispatchCenterView (274),
+CustomersView (274), TeamAccessTab (272), WebmasterSupportTab (271),
+MessagesView (264), CashRegisterView (256), BaysSettingsTab (245),
+StationDataContext (236).
+
+**Prochaine étape :** suite des vues/onglets, puis Phases 9-10
 (PWA/sync, QA complète dont émulateur si Java disponible).
