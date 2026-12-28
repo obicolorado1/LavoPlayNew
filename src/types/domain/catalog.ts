@@ -1,0 +1,109 @@
+/** Catalogue (catégories, prestations, baies, équipe, clients). (Phase 8 : `domain.ts` éclaté, baril `index.ts`). */
+import { type VehicleSizeClass, type BayStatus, type EmployeeStatus } from './enums';
+
+export interface VehicleCategory {
+  id: string;
+  name: string;
+  description?: string;
+  sizeClass: VehicleSizeClass;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface ServiceCategory {
+  id: string;
+  name: string;
+  description?: string;
+  color: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface ServiceOption {
+  id: string;
+  name: string;
+  additionalPriceXof: number;
+  additionalDurationMinutes: number;
+}
+
+export interface ServiceItem {
+  id: string;
+  categoryId: string;
+  name: string;
+  description?: string;
+  estimatedDurationMinutes: number;
+  requiredTeamSizeMin: number;
+  requiredTeamSizeMax: number;
+  basePriceXof: number;
+  pricesByCategory?: Record<string, number>;
+  compatibleVehicleCategoryIds?: string[];
+  options?: ServiceOption[];
+  isActive: boolean;
+}
+
+export interface ServicePackage {
+  id: string;
+  name: string;
+  description?: string;
+  priceXof: number;
+  serviceIds: string[];
+  isActive: boolean;
+}
+
+export interface Bay {
+  id: string;
+  name: string;
+  code: string;
+  description?: string;
+  vehicleSizeLimit: VehicleSizeClass;
+  status: BayStatus;
+  isActive: boolean;
+  compatibleServiceCategoryIds: string[];
+  compatibleVehicleCategoryIds: string[];
+  equipmentLabel?: string;
+  currentWashOrderId?: string;
+  currentTicketNumber?: string;
+  currentVehicleLabel?: string;
+  currentRegistration?: string;
+  currentWorkerNames?: string[];
+  assignedAtMs?: number;
+  startedAtMs?: number;
+  estimatedDurationMinutes?: number;
+}
+
+export interface Employee {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  /** URL photo du laveur (§6.1) : http(s) ou chemin local ; vide = initiales. */
+  photoUrl?: string;
+  status: EmployeeStatus;
+  skillServiceIds: string[];
+  maxConcurrentAssignments: number;
+  currentAssignmentCount: number;
+  completedTodayCount?: number;
+  lastCompletedDayKey?: string;
+  isActive: boolean;
+}
+
+export interface Customer {
+  id: string;
+  firstName: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+  visitCount: number;
+}
+
+export interface Vehicle {
+  id: string;
+  customerId?: string;
+  vehicleCategoryId: string;
+  registrationNumber?: string;
+  brand?: string;
+  model?: string;
+  color?: string;
+  notes?: string;
+}
