@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (11 passes) | 2026-12-28 — + onboarding et plan des baies découpés ; reste 9 fichiers > 230 l. (ManagerPinModal en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (12 passes) | 2026-12-28 — + PIN gérant, dispatch et clients découpés ; reste 6 fichiers > 230 l. (TeamAccessTab en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2881,3 +2881,29 @@ reste des vues, avant les Phases 9-10 (PWA/sync, QA complète).
 
 **Prochaine étape :** modale PIN gérant et dispatch, puis les vues
 restantes, avant les Phases 9-10 (PWA/sync, QA complète).
+
+## Phase 8 — 12e passe (2026-12-28) : PIN gérant, dispatch, clients
+
+- `ManagerPinModal.tsx` 287 l. → 207 l. (vérification SHA-256, compteur
+  d'essais, verrouillage 30 s et clavier physique inchangés) +
+  `ManagerProfileSelector` (52), `ManagerPinDots` (55),
+  `ManagerPinKeypad` (62).
+- `DispatchCenterView.tsx` 274 l. → 174 l. (analyse, confirmation
+  atomique et lot auto inchangés) + `DispatchQueueZone` (54),
+  `DispatchSuggestionsPanel` (69), `ResourceAvailabilitySummary` (51).
+- `CustomersView.tsx` 274 l. → 159 l. (recherche, sélection, historique
+  et CRUD inchangés) + `CustomersList` (53), `CustomerDetailPanel`
+  (70), `CustomerEditorModal` (96).
+- Leçons d'extraction : les recherches de fin de bloc doivent exiger
+  l'indentation exacte — deux slices tronquées par un `)}` interne
+  cette passe, réextraites proprement (dont une depuis `git show`
+  après réécriture du parent, sans perte).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 9 → 6.
+
+**Reste de la Phase 8** : TeamAccessTab (272), WebmasterSupportTab
+(271), MessagesView (264), CashRegisterView (256), BaysSettingsTab
+(245), StationDataContext (236).
+
+**Prochaine étape :** accès équipe et support webmaster, puis les
+dernières vues avant les Phases 9-10 (PWA/sync, QA complète).
