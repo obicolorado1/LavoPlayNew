@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (1ère passe) | 2026-12-28 — code-splitting, nettoyage, découpage operations/AppShell/Caisse ; reste ~31 fichiers (NewWashWizard en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (2 passes) | 2026-12-28 — + wizard (691→128) et repositories SaaS/catalogue découpés ; reste 29 fichiers > 230 l. (stationRepository en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2617,3 +2617,29 @@ build après chaque fichier).
 **Prochaine étape :** 2e passe de découpage (NewWashWizard, repositories,
 contexte station), puis Phases 9-10 (PWA/sync, QA complète dont émulateur
 si Java disponible).
+
+## Phase 8 — 2e passe (2026-12-28) : wizard et repositories
+
+- `NewWashWizard.tsx` 691 l. → 128 l. : état/formulaire dans
+  `useNewWashForm.ts` (145), prix+soumission dans `useNewWashWizard.ts`
+  (174), transaction/brouillon dans `submitNewWashDraft.ts` (97),
+  affichage `WizardStep1/2/3` (157/193/142) + `WizardFooter` (62).
+  Comportement inchangé (mêmes validations, même clé d'idempotence —
+  la catégorie de véhicule et le filtre survivent à la réinitialisation,
+  comme avant).
+- `saasRepository.ts` 580 l. → `./saas/` : `saasAudit.ts` (log d'audit
+  partagé), `saasAccess.ts`, `saasInvitations.ts`, `saasBilling.ts`,
+  `saasAdmin.ts` (229) ; baril `saasRepository.ts` inchangé.
+- `catalogRepository.ts` 455 l. → `./catalog/` : `catalogItems.ts`,
+  `catalogBays.ts` (constantes de synchronisation baie partagées),
+  `catalogBayStatus.ts`, `catalogEmployees.ts` ; baril inchangé
+  (ré-export `resolveServicePrice` conservé).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 31 → 29.
+
+**Reste de la Phase 8** : `stationRepository` (499, dont le seed preset),
+`StationDataContext` (495), `WashOrderDetailModal` (470), `domain.ts`
+(442, split types + baril), puis la queue longue (439 → 230 l.).
+
+**Prochaine étape :** 3e passe de découpage, puis Phases 9-10
+(PWA/sync, QA complète dont émulateur si Java disponible).
