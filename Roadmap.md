@@ -2334,7 +2334,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
 | 8 | Design system et UI/UX | ✅ Terminée (14 passes) | 2026-12-28 — zéro fichier > 230 l. (plus gros : 228 l.) ; émulateur Phase 5 renvoyé à la Phase 10 |
-| 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
+| 9 | PWA et synchronisation | ✅ Terminée | 2026-12-28 — retry automatique + backoff + journal Dexie v2 + vérif. SW périodique ; rejeu émulateur Phase 10 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
 ## Phase 0 — Audit (2026-12-28)
@@ -2959,5 +2959,39 @@ station, puis clôture de la Phase 8 avant les Phases 9-10.
   déploiement `firebase deploy --only firestore:rules` (action
   externe, inchangée).
 
-**Prochaine étape :** Phase 9 (PWA/sync offline renforcée), puis
-Phase 10 (QA complète + émulateur si Java disponible).
+**Phase 9 terminée (passe unique, cf. commit `1da145c`) :**
+
+- Audit §15 : base déjà solide (SW autoUpdate, manifeste standalone/fr,
+  précache complet des chunks lazy, cache runtime Google Fonts, Dexie
+  brouillons). Manques comblés : rejeu **automatique** à la reconnexion,
+  anti-boucle (plafond 5 tentatives + backoff exponentiel 30 s→5 min),
+  brouillons interrompus (`SYNCING`) repris, journal de synchronisation
+  visible, vérification périodique des MAJ du SW.
+- `src/lib/pendingDraftsSyncPolicy.ts` (nouveau, 10 tests) :
+  `MAX_SYNC_ATTEMPTS=5`, `backoffDelayMs` (30 s, 1 min, 2 min, 4 min,
+  cap 5 min), `selectDraftsToSync` FIFO — automatique : `PENDING` à
+  `attempts < 5` + `FAILED` dont `nextAttemptAtMs` écoulé et sous le
+  plafond + `SYNCING` interrompu ; manuel : tout (y compris `FAILED`
+  au plafond, choix explicite).
+- `src/lib/offlineDb.ts` : Dexie **v2** (`syncJournal` `++id, stationId,
+  atMs` — tables v1 inchangées, upgrade sans perte),
+  `PendingWashDraft.nextAttemptAtMs?`, `logSyncJournal` borné à
+  200/station, best-effort (jamais bloquant).
+- `src/context/pendingDraftsSync.ts` réécrit : sélection politique,
+  `attempts` incrémenté avant l'envoi, `nextAttemptAtMs` posé en échec,
+  journal `SYNCED`/`FAILED` à chaque tentative.
+- Provider : `useOnlineStatus` + effet de rejeu automatique
+  (reconnexion et démarrage si brouillons subsistants) — garde
+  anti-double-exécution via `syncingDrafts`.
+- `src/main.tsx` : `controllerchange` → reload unique (jamais au
+  1er chargement), `registration.update()` toutes les 30 min + à chaque
+  retour au premier plan.
+- UI : bannière avec compteur `FAILED` ; Paramètres — statut lisible,
+  tentatives, « reprise auto HH:MM », journal récent (8 dernières
+  entrées).
+- Tests **58/58** (10 nouveaux politique de synchro) ; lint/build ✅
+  précache 58 entrées. Reste le rejeu concurrence réel sous émulateur
+  (Phase 10, Java requis).
+
+**Prochaine étape :** Phase 10 (QA complète + émulateur si Java
+disponible).
