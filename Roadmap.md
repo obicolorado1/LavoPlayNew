@@ -2327,7 +2327,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 |---|---|---|---|
 | 0 | Audit intégral du projet | ✅ Terminée | 2026-12-28 — voir `docs/PHASE_0_AUDIT.md` ; baseline `tsc` ✅, `vite build` ✅ |
 | 1 | Architecture et fondations | 🔶 En préparation — **décision plateforme requise** (Gate G1) | Voir audit §2 et §8 |
-| 2 | Personnalisation de la station | ⬜ À faire (socle existant à durcir) | Catalogue/tarifs déjà présents (§4) |
+| 2 | Personnalisation de la station | ✅ Terminée | 2026-12-28 — logo, réorganisation par boutons, compatibilité appliquée bout-en-bout ; 38 tests ✅ |
 | 3 | Baies et équipe | ⬜ À faire (socle existant à durcir) | Baies/compétences déjà présents (§5-§6) |
 | 4 | File d'attente intelligente | ⬜ À faire (socle existant à durcir + tests concurrence) | §7 |
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis corrigés et testés (moteur pur) le 2026-12-28 ; reste : rejeu sur émulateur (concurrence) |
@@ -2398,3 +2398,53 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 **Prochaine étape :** Phase 2 (personnalisation : logo station, réorganisation
 des catégories dans l'UI, compatibilité service↔véhicule appliquée), puis
 Phases 3-4, avant de clore la Phase 5 par les tests émulateur.
+
+## Phase 2 — Personnalisation de la station (2026-12-28)
+
+- **Logo de station (§4.1)** : champ `Station.logoUrl` (domaine, blueprint,
+  `firestore.rules` : `hasOnly` + `isOptStr(500)` + clé autorisée en update
+  OWNER), édition dans `StationSettingsTab` (URL https/chemin local, aperçu),
+  assainissement dans `updateStationSettings` (refus des `data:`), affichage
+  dans l'en-tête (`AppShell`). **Déploiement requis** : `firebase deploy
+  --only firestore:rules` — sans lui, l'enregistrement du logo sera refusé
+  par les règles actuellement en ligne (les autres changements de cette
+  phase n'exigent pas de déploiement : les snapshots ne sont pas validés
+  champ par champ par les règles).
+- **Réorganisation des catégories (§4.2/§4.3)** : boutons Monter/Descendre
+  (mobile + desktop) pour catégories de véhicules et de prestations dans
+  `CatalogSettingsTab` ; renumérotation complète `sortOrder` 1..n après
+  déplacement. Correctif au passage : les bascules actif/inactif
+  réécrivaient `description: ''` — la description est désormais préservée.
+- **Compatibilité service ↔ véhicule appliquée (§4.4)** — sémantique
+  « liste vide = toutes catégories » conservée et documentée :
+  - nouveau `PricingService` pur (`src/services/pricingService.ts`) :
+    `resolveServicePrice` y déménage (ré-exporté par `catalogRepository`),
+    `isServiceCompatibleWithVehicleCategory`,
+    `isPackageCompatibleWithVehicleCategory`, `buildOrderSnapshots`
+    (snapshot incluant les compatibilités, §4.6), `computePackageDiscount` ;
+  - wizard : prestations/forfaits incompatibles désactivés avec motif,
+    gardes dans `toggleService`/`applyPackage`, snapshots filtrés ;
+  - éditeur de prestation : cases à cocher des catégories compatibles
+    (auparavant le champ n'était jamais modifiable) ;
+  - données : `createWashOrderAtomic` relit les prestations du catalogue
+    dans sa transaction et refuse toute prestation incompatible ;
+    `validateAssignmentCompatibility` revérifie le snapshot à l'affectation.
+- **Tests** : `pricingService.test.ts` (11 cas : tarifs par catégorie,
+  repli prix de base, compatibilités, figement des snapshots malgré
+  modification du catalogue, remise forfaitaire) + 1 cas snapshot dans
+  `assignmentValidation.test.ts` — **38/38 tests ✅**, `tsc` ✅, build ✅.
+- **Fichiers** : `pricingService.ts` (nouveau), `types/domain.ts`,
+  `catalogRepository.ts`, `operationsRepository.ts`,
+  `assignmentValidation.ts`, `NewWashWizard.tsx`, `ServiceEditorModal.tsx`,
+  `CatalogSettingsTab.tsx`, `StationSettingsTab.tsx`, `stationRepository.ts`,
+  `AppShell.tsx`, `firestore.rules`, `firebase-blueprint.json`, fixtures/tests.
+- **Migrations** : aucune base à migrer (Option A) ; seule action externe :
+  déployer `firestore.rules` (ci-dessus).
+- **Reste (§4, mineur)** : icône/image par catégorie (non implémentées —
+  couleur et gabarit existent) ; upload de logo vers Storage (l'URL externe
+  suffit en V1, le stockage Firebase n'est pas initialisé dans le projet).
+
+**Prochaine étape :** Phase 3 (baies et équipe : équipements structurés si
+besoin confirmé, planning/mîtrise des laveurs uniquement si usage réel),
+puis Phase 4 (file : événement sur réordonnancement — A5), avant la
+clôture Phase 5 sur émulateur.

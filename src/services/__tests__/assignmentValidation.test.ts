@@ -77,6 +77,20 @@ describe('validation transactionnelle d’affectation (A1 / Phase 5)', () => {
     expect(result.errors.join(' ')).toMatch(/Équipe trop grande/);
   });
 
+  it('refuse une prestation incompatible avec la catégorie du véhicule (snapshot §4.4)', () => {
+    const order = makeOrder({
+      servicesSnapshot: [makeSnapshot({ compatibleVehicleCategoryIds: ['vc-berline'] })],
+    });
+    const result = validateAssignmentCompatibility({
+      order,
+      bay: makeBay(),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/incompatible avec la catégorie/);
+  });
+
   it('préserve la sémantique historique : listes de compatibilité vides = aucune restriction', () => {
     const result = validateAssignmentCompatibility({
       order: makeOrder(),

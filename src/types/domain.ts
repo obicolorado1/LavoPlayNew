@@ -54,6 +54,8 @@ export interface Station {
   timezone?: string;
   openingHours?: string;
   receiptFooter?: string;
+  /** URL du logo commercial (https://… ou chemin local) — §4.1. Vide = aucun logo. */
+  logoUrl?: string;
   queueAlertMinutes: number;
   allocationMode: 'ASSISTED' | 'AUTO';
   nextQueueSequence: number;
@@ -313,6 +315,13 @@ export interface OrderServiceSnapshot {
   durationMinutes: number;
   requiredTeamSizeMin: number;
   requiredTeamSizeMax: number;
+  /**
+   * Copie des catégories de véhicules compatibles de la prestation au
+   * moment de la commande (snapshot §4.4/§4.6) : permet au validateur
+   * d'affectation de revérifier la compatibilité sur l'historique de la
+   * commande, sans relire le catalogue. Absent sur les anciennes commandes.
+   */
+  compatibleVehicleCategoryIds?: string[];
   options: { name: string; additionalPriceXof: number; additionalDurationMinutes: number }[];
   subtotalXof: number;
 }

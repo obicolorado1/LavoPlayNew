@@ -7,7 +7,13 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { makeId } from '../../lib/firebase';
 import { formatDuration, formatXof } from '../../lib/format';
 import { offlineDb } from '../../lib/offlineDb';
-import { resolveServicePrice } from '../../services/catalogRepository';
+import {
+  buildOrderSnapshots,
+  computePackageDiscount,
+  isPackageCompatibleWithVehicleCategory,
+  isServiceCompatibleWithVehicleCategory,
+  resolveServicePrice,
+} from '../../services/pricingService';
 import { createWashOrderAtomic } from '../../services/operationsRepository';
 import type { OrderServiceSnapshot, PriorityLevel, ServicePackage } from '../../types/domain';
 
@@ -59,30 +65,11 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
 
   const snapshots = useMemo<OrderServiceSnapshot[]>(() => {
     const chosenServices = activeServices.filter((s) => selectedServiceIds.includes(s.id));
-    return chosenServices.map((srv) => {
-      const cat = serviceCategories.find((c) => c.id === srv.categoryId);
-      const unitPrice = resolveServicePrice(srv, effVehCatId);
-      const chosenOpts = (srv.options ?? []).filter((o) =>
-        selectedOptionKeys.includes(`${srv.id}:${o.id}`),
-      );
-      const optsPrice = chosenOpts.reduce((sum, o) => sum + o.additionalPriceXof, 0);
-      const optsDur = chosenOpts.reduce((sum, o) => sum + o.additionalDurationMinutes, 0);
-      return {
-        serviceId: srv.id,
-        categoryId: srv.categoryId,
-        serviceName: srv.name,
-        categoryName: cat?.name || 'Service',
-        unitPriceXof: unitPrice,
-        durationMinutes: srv.estimatedDurationMinutes + optsDur,
-        requiredTeamSizeMin: srv.requiredTeamSizeMin,
-        requiredTeamSizeMax: srv.requiredTeamSizeMax,
-        options: chosenOpts.map((o) => ({
-          name: o.name,
-          additionalPriceXof: o.additionalPriceXof,
-          additionalDurationMinutes: o.additionalDurationMinutes,
-        })),
-        subtotalXof: unitPrice + optsPrice,
-      };
+    return buildOrderSnapshots({
+      selectedServices: chosenServices,
+      serviceCategories,
+      vehicleCategoryId: effVehCatId,
+      selectedOptionKeys,
     });
   }, [activeServices, selectedServiceIds, serviceCategories, effVehCatId, selectedOptionKeys]);
 
@@ -90,10 +77,7 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
     if (!selectedPackageId) return 0;
     const pkg = activePackages.find((p) => p.id === selectedPackageId);
     if (!pkg) return 0;
-    const sumIncluded = snapshots
-      .filter((s) => pkg.serviceIds.includes(s.serviceId))
-      .reduce((sum, s) => sum + s.unitPriceXof, 0);
-    return Math.max(0, sumIncluded - pkg.priceXof);
+    return computePackageDiscount(snapshots, pkg);
   }, [selectedPackageId, activePackages, snapshots]);
 
   const subtotalXof = snapshots.reduce((sum, s) => sum + s.subtotalXof, 0);
@@ -105,6 +89,13 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
   );
 
   const toggleService = (id: string) => {
+    const srv = activeServices.find((s) => s.id === id);
+    if (
+      srv &&
+      !isServiceCompatibleWithVehicleCategory(srv.compatibleVehicleCategoryIds, effVehCatId)
+    ) {
+      return;
+    }
     setSelectedPackageId('');
     setSelectedServiceIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
@@ -117,6 +108,7 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
       setSelectedServiceIds([]);
       return;
     }
+    if (!isPackageCompatibleWithVehicleCategory(pkg, activeServices, effVehCatId)) return;
     setSelectedPackageId(pkg.id);
     setSelectedServiceIds(pkg.serviceIds.filter((sid) => activeServices.some((s) => s.id === sid)));
   };
@@ -506,6 +498,10 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
             <div className="space-y-2">
               {filteredServices.map((srv) => {
                 const selected = selectedServiceIds.includes(srv.id);
+                const incompatible = !isServiceCompatibleWithVehicleCategory(
+                  srv.compatibleVehicleCategoryIds,
+                  effVehCatId,
+                );
                 const price = resolveServicePrice(srv, effVehCatId);
                 return (
                   <div
@@ -541,6 +537,12 @@ export function NewWashWizard({ open, onClose, onCreated }: NewWashWizardProps) 
                               ? `–${srv.requiredTeamSizeMax}`
                               : ''}{' '}
                             laveur(s)
+                            {incompatible && (
+                              <span className="text-rose-500 font-medium">
+                                {' '}
+                                · Non compatible {effVehCat?.name || 'ce véhicule'}
+                              </span>
+                            )}
                           </p>
                         </div>
                       </div>

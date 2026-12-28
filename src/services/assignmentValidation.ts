@@ -46,6 +46,24 @@ export function validateAssignmentCompatibility(input: {
     errors.push(bayCheck.reason ?? 'Baie incompatible avec ce véhicule.');
   }
 
+  // Compatibilité prestation ↔ catégorie de véhicule, revérifiée sur le
+  // snapshot de la commande (§4.4) ; absente sur les anciennes commandes.
+  const reportedIncompatible = new Set<string>();
+  for (const snap of order.servicesSnapshot ?? []) {
+    const compat = snap.compatibleVehicleCategoryIds;
+    if (
+      compat &&
+      compat.length > 0 &&
+      !compat.includes(order.vehicleCategoryId) &&
+      !reportedIncompatible.has(snap.serviceId)
+    ) {
+      reportedIncompatible.add(snap.serviceId);
+      errors.push(
+        `Prestation « ${snap.serviceName} » incompatible avec la catégorie ${order.vehicleCategoryName || order.vehicleCategoryId}.`,
+      );
+    }
+  }
+
   const { requiredServiceIds, minTeamSize, maxTeamSize } = getOrderRequirements(order);
 
   if (workers.length < minTeamSize) {

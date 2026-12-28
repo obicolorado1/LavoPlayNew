@@ -119,7 +119,15 @@ export function AppShell({
               className="w-full p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Building2 className="w-4 h-4 text-sky-500 shrink-0" />
+                {station?.logoUrl ? (
+                  <img
+                    src={station.logoUrl}
+                    alt=""
+                    className="h-8 w-8 rounded-lg object-contain shrink-0 bg-white p-0.5"
+                  />
+                ) : (
+                  <Building2 className="w-4 h-4 text-sky-500 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {station?.name || 'Ma station'}

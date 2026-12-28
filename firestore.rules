@@ -113,7 +113,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'address', 'city', 'commune', 'phone', 'currency', 'timezone',
-          'openingHours', 'receiptFooter', 'queueAlertMinutes', 'allocationMode',
+          'openingHours', 'receiptFooter', 'logoUrl', 'queueAlertMinutes', 'allocationMode',
           'nextQueueSequence', 'nextTicketSequence', 'nextReceiptSequence', 'nextInvoiceSequence',
           'ownerId', 'demoSeeded', 'planId', 'subscriptionStatus', 'billingCycle',
           'trialEndsAtMs', 'currentPeriodEndMs', 'maxBays', 'maxEmployees', 'maxMembers',
@@ -129,6 +129,7 @@ service cloud.firestore {
         && isOptStr(data, 'timezone', 60)
         && isOptStr(data, 'openingHours', 120)
         && isOptStr(data, 'receiptFooter', 200)
+        && isOptStr(data, 'logoUrl', 500)
         && data.queueAlertMinutes is int && data.queueAlertMinutes >= 1 && data.queueAlertMinutes <= 240
         && data.allocationMode in ['ASSISTED', 'AUTO']
         && data.nextQueueSequence is int && data.nextQueueSequence >= 1
@@ -760,7 +761,7 @@ service cloud.firestore {
           isPlatformAdmin() ||
           (hasRole(stationId, ['OWNER']) && incoming().diff(existing()).affectedKeys().hasOnly([
             'name', 'address', 'city', 'commune', 'phone', 'timezone', 'openingHours',
-            'receiptFooter', 'queueAlertMinutes', 'allocationMode', 'demoSeeded',
+            'receiptFooter', 'logoUrl', 'queueAlertMinutes', 'allocationMode', 'demoSeeded',
             'nextQueueSequence', 'nextTicketSequence', 'nextReceiptSequence',
             'monthlyOrderCount', 'currentPeriodKey', 'updatedAt'
           ])) ||

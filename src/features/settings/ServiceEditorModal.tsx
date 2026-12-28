@@ -27,6 +27,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
   const [maxTeam, setMaxTeam] = useState(2);
   const [isActive, setIsActive] = useState(true);
   const [pricesByCat, setPricesByCat] = useState<Record<string, number>>({});
+  const [compatibleIds, setCompatibleIds] = useState<string[]>([]);
   const [options, setOptions] = useState<ServiceOption[]>([]);
   const [optName, setOptName] = useState('');
   const [optPrice, setOptPrice] = useState(1000);
@@ -45,6 +46,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setMaxTeam(editing.requiredTeamSizeMax);
       setIsActive(editing.isActive);
       setPricesByCat({ ...(editing.pricesByCategory ?? {}) });
+      setCompatibleIds([...(editing.compatibleVehicleCategoryIds ?? [])]);
       setOptions([...(editing.options ?? [])]);
     } else {
       setName('');
@@ -56,6 +58,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setMaxTeam(2);
       setIsActive(true);
       setPricesByCat({});
+      setCompatibleIds([]);
       setOptions([]);
     }
     setOptName('');
@@ -90,7 +93,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
         requiredTeamSizeMax: Math.max(minTeam, maxTeam),
         basePriceXof,
         pricesByCategory: pricesByCat,
-        compatibleVehicleCategoryIds: editing?.compatibleVehicleCategoryIds ?? [],
+        compatibleVehicleCategoryIds: compatibleIds,
         options,
         isActive,
       });
@@ -218,6 +221,47 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
                 />
               </label>
             ))}
+          </div>
+        </div>
+
+        {/* Compatible vehicle categories (§4.4 : vide = toutes) */}
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Catégories de véhicules compatibles
+          </p>
+          <p className="text-[11px] text-slate-500">
+            Aucune case cochée = prestation compatible avec toutes les catégories.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {vehicleCategories.map((vc) => {
+              const checked = compatibleIds.includes(vc.id);
+              return (
+                <label
+                  key={vc.id}
+                  className={`inline-flex items-center gap-2 px-3 min-h-[34px] rounded-lg border text-xs cursor-pointer ${
+                    checked
+                      ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                      : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) =>
+                      setCompatibleIds((prev) =>
+                        e.target.checked
+                          ? [...prev, vc.id]
+                          : prev.filter((x) => x !== vc.id),
+                      )
+                    }
+                    className="h-4 w-4 accent-sky-600"
+                  />
+                  <span>
+                    {vc.name} ({vc.sizeClass})
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '../../components/ui/ModalSheet';
 import { useAuth } from '../../context/AuthContext';
@@ -64,6 +64,54 @@ export function CatalogSettingsTab({ onToast }: { onToast: (msg: string) => void
     setPkgModalOpen(false);
   };
 
+  // Réorganisation (§4.2/§4.3) : après déplacement, on renumérote toute la
+  // liste (1..n) pour absorber d'éventuels sortOrder en double.
+  const moveVehicleCategory = async (id: string, dir: -1 | 1) => {
+    if (!activeStationId) return;
+    const sorted = [...vehicleCategories].sort((a, b) => a.sortOrder - b.sortOrder);
+    const idx = sorted.findIndex((c) => c.id === id);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= sorted.length) return;
+    [sorted[idx], sorted[target]] = [sorted[target], sorted[idx]];
+    for (let i = 0; i < sorted.length; i++) {
+      const c = sorted[i];
+      if (c.sortOrder !== i + 1) {
+        await saveVehicleCategory(activeStationId, {
+          id: c.id,
+          name: c.name,
+          description: c.description,
+          sizeClass: c.sizeClass,
+          sortOrder: i + 1,
+          isActive: c.isActive,
+        });
+      }
+    }
+    onToast('Ordre des catégories mis à jour.');
+  };
+
+  const moveServiceCategory = async (id: string, dir: -1 | 1) => {
+    if (!activeStationId) return;
+    const sorted = [...serviceCategories].sort((a, b) => a.sortOrder - b.sortOrder);
+    const idx = sorted.findIndex((c) => c.id === id);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= sorted.length) return;
+    [sorted[idx], sorted[target]] = [sorted[target], sorted[idx]];
+    for (let i = 0; i < sorted.length; i++) {
+      const c = sorted[i];
+      if (c.sortOrder !== i + 1) {
+        await saveServiceCategory(activeStationId, {
+          id: c.id,
+          name: c.name,
+          description: c.description,
+          color: c.color,
+          sortOrder: i + 1,
+          isActive: c.isActive,
+        });
+      }
+    }
+    onToast('Ordre des catégories mis à jour.');
+  };
+
   return (
     <div className="space-y-5">
       <div className="grid lg:grid-cols-2 gap-5">
@@ -107,27 +155,50 @@ export function CatalogSettingsTab({ onToast }: { onToast: (msg: string) => void
             </button>
           </div>
           <div className="divide-y divide-slate-200/80 dark:divide-slate-800/80 text-sm">
-            {vehicleCategories.map((c) => (
+            {vehicleCategories.map((c, idx) => (
               <div key={c.id} className="py-2 flex items-center justify-between gap-2">
                 <span className={c.isActive ? '' : 'line-through opacity-50'}>
                   {c.name} · <span className="text-xs text-slate-500 font-mono">{c.sizeClass}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!activeStationId) return;
-                    await saveVehicleCategory(activeStationId, {
-                      id: c.id,
-                      name: c.name,
-                      sizeClass: c.sizeClass,
-                      sortOrder: c.sortOrder,
-                      isActive: !c.isActive,
-                    });
-                  }}
-                  className="text-xs text-sky-600 dark:text-sky-400 cursor-pointer"
-                >
-                  {c.isActive ? 'Désactiver' : 'Activer'}
-                </button>
+                <span className="flex items-center gap-2 shrink-0">
+                  <span className="flex flex-col">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => void moveVehicleCategory(c.id, -1)}
+                      aria-label={`Monter ${c.name}`}
+                      className="h-6 w-7 inline-flex items-center justify-center text-slate-500 hover:text-sky-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === vehicleCategories.length - 1}
+                      onClick={() => void moveVehicleCategory(c.id, 1)}
+                      aria-label={`Descendre ${c.name}`}
+                      className="h-6 w-7 inline-flex items-center justify-center text-slate-500 hover:text-sky-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!activeStationId) return;
+                      await saveVehicleCategory(activeStationId, {
+                        id: c.id,
+                        name: c.name,
+                        description: c.description,
+                        sizeClass: c.sizeClass,
+                        sortOrder: c.sortOrder,
+                        isActive: !c.isActive,
+                      });
+                    }}
+                    className="text-xs text-sky-600 dark:text-sky-400 cursor-pointer"
+                  >
+                    {c.isActive ? 'Désactiver' : 'Activer'}
+                  </button>
+                </span>
               </div>
             ))}
           </div>

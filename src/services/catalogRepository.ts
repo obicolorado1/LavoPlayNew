@@ -441,15 +441,8 @@ export async function updateEmployeeStatus(
   }
 }
 
-export function resolveServicePrice(
-  service: ServiceItem,
-  vehicleCategoryId: string,
-): number {
-  const map = service.pricesByCategory;
-  if (map && typeof map[vehicleCategoryId] === 'number' && map[vehicleCategoryId] >= 0) {
-    return Math.round(map[vehicleCategoryId]);
-  }
-  return Math.round(service.basePriceXof);
-}
+// resolveServicePrice vit désormais dans pricingService.ts (pur, testable) ;
+// ré-exporté ici pour les anciens imports.
+export { resolveServicePrice } from './pricingService';
 
 export type { ServiceCategory, VehicleCategory };

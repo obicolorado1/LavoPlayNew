@@ -173,6 +173,7 @@ export async function updateStationSettings(
       | 'phone'
       | 'openingHours'
       | 'receiptFooter'
+      | 'logoUrl'
       | 'queueAlertMinutes'
       | 'allocationMode'
     >
@@ -186,6 +187,12 @@ export async function updateStationSettings(
   if (patch.phone !== undefined) payload.phone = clampStr(patch.phone, 40);
   if (patch.openingHours !== undefined) payload.openingHours = clampStr(patch.openingHours, 120);
   if (patch.receiptFooter !== undefined) payload.receiptFooter = clampStr(patch.receiptFooter, 200);
+  if (patch.logoUrl !== undefined) {
+    const v = clampStr(patch.logoUrl, 500);
+    // N'accepter que des URLs http(s) ou des chemins locaux (jamais de data: en base).
+    payload.logoUrl =
+      v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/') ? v : '';
+  }
   if (patch.queueAlertMinutes !== undefined) {
     payload.queueAlertMinutes = clampInt(patch.queueAlertMinutes, 5, 180);
   }

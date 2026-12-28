@@ -16,6 +16,7 @@ export function StationSettingsTab({ onToast }: { onToast: (msg: string) => void
   const [receiptFooter, setReceiptFooter] = useState(
     station?.receiptFooter || 'Merci pour votre confiance — À bientôt !',
   );
+  const [logoUrl, setLogoUrl] = useState(station?.logoUrl || '');
   const [queueAlertMinutes, setQueueAlertMinutes] = useState(station?.queueAlertMinutes ?? 20);
   const [allocationMode, setAllocationMode] = useState<'ASSISTED' | 'AUTO'>(
     station?.allocationMode || 'ASSISTED',
@@ -35,6 +36,7 @@ export function StationSettingsTab({ onToast }: { onToast: (msg: string) => void
         phone,
         openingHours,
         receiptFooter,
+        logoUrl: logoUrl.trim(),
         queueAlertMinutes,
         allocationMode,
       });
@@ -59,6 +61,23 @@ export function StationSettingsTab({ onToast }: { onToast: (msg: string) => void
             onChange={(e) => setName(e.target.value)}
             className="mt-1 w-full min-h-[42px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
           />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="text-xs font-medium text-slate-500">Logo de la station (URL)</span>
+          <input
+            type="url"
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+            placeholder="https://… (vide = aucun logo)"
+            className="mt-1 w-full min-h-[42px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
+          />
+          {logoUrl.trim() && (
+            <img
+              src={logoUrl.trim()}
+              alt="Aperçu du logo de la station"
+              className="mt-2 h-12 w-auto max-w-[180px] object-contain rounded-lg bg-white p-1"
+            />
+          )}
         </label>
         <label className="block">
           <span className="text-xs font-medium text-slate-500">Ville</span>

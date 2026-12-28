@@ -6,6 +6,9 @@ import type {
   Bay,
   Employee,
   OrderServiceSnapshot,
+  ServiceCategory,
+  ServiceItem,
+  ServicePackage,
   VehicleCategory,
   WashOrder,
 } from '../../types/domain';
@@ -91,6 +94,49 @@ export function makeOrder(overrides: Partial<WashOrder> = {}): WashOrder {
     estimatedDurationMinutes: 20,
     arrivalAtMs: NOW,
     createdBy: 'user-test',
+    ...overrides,
+  };
+}
+
+export function makeService(overrides: Partial<ServiceItem> = {}): ServiceItem {
+  return {
+    id: 'srv-ext',
+    categoryId: 'sc-ext',
+    name: 'Lavage extérieur',
+    estimatedDurationMinutes: 20,
+    requiredTeamSizeMin: 1,
+    requiredTeamSizeMax: 2,
+    basePriceXof: 2000,
+    pricesByCategory: { 'vc-suv': 2500 },
+    compatibleVehicleCategoryIds: [],
+    options: [
+      { id: 'opt-1', name: 'Finition cire', additionalPriceXof: 1000, additionalDurationMinutes: 10 },
+    ],
+    isActive: true,
+    ...overrides,
+  };
+}
+
+export function makeServiceCategory(
+  overrides: Partial<ServiceCategory> = {},
+): ServiceCategory {
+  return {
+    id: 'sc-ext',
+    name: 'Extérieur',
+    color: '#38BDF8',
+    sortOrder: 1,
+    isActive: true,
+    ...overrides,
+  };
+}
+
+export function makePackage(overrides: Partial<ServicePackage> = {}): ServicePackage {
+  return {
+    id: 'pkg-1',
+    name: 'Pack complet',
+    priceXof: 4000,
+    serviceIds: ['srv-ext', 'srv-int'],
+    isActive: true,
     ...overrides,
   };
 }

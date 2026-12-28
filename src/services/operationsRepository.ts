@@ -118,6 +118,26 @@ export async function createWashOrderAtomic(
         );
       }
 
+      // Compatibilité prestation ↔ catégorie revérifiée côté données (§4.4) :
+      // relecture des prestations du catalogue dans la transaction, avant
+      // toute écriture. Liste vide = compatible toutes catégories.
+      const uniqueServiceIds = [...new Set(input.servicesSnapshot.map((s) => s.serviceId))];
+      const serviceSnaps = await Promise.all(
+        uniqueServiceIds.map((sid) =>
+          tx.get(doc(db, 'stations', input.stationId, 'services', sid)),
+        ),
+      );
+      for (const sSnap of serviceSnaps) {
+        if (!sSnap.exists()) continue;
+        const compat = (sSnap.data().compatibleVehicleCategoryIds ?? []) as string[];
+        if (compat.length > 0 && !compat.includes(input.vehicleCategoryId)) {
+          const snap = input.servicesSnapshot.find((s) => s.serviceId === sSnap.id);
+          throw new Error(
+            `Prestation « ${snap?.serviceName ?? sSnap.id} » incompatible avec la catégorie ${input.vehicleCategoryName}.`,
+          );
+        }
+      }
+
       const ticketSeq = Number(sData.nextTicketSequence ?? 1);
       const queueSeq = Number(sData.nextQueueSequence ?? 1);
       const ticketNumber = formatTicketNumber(ticketSeq);
