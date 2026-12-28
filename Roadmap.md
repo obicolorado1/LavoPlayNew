@@ -2335,7 +2335,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
 | 8 | Design system et UI/UX | ✅ Terminée (14 passes) | 2026-12-28 — zéro fichier > 230 l. (plus gros : 228 l.) ; émulateur Phase 5 renvoyé à la Phase 10 |
 | 9 | PWA et synchronisation | ✅ Terminée | 2026-12-28 — retry automatique + backoff + journal Dexie v2 + vérif. SW périodique ; rejeu émulateur Phase 10 |
-| 10 | QA et finalisation | ⬜ À faire | §17 |
+| 10 | QA et finalisation | ✅ Terminée* | 2026-12-28 — QA sandbox complète verte, hygiène deps soldée, émulateur prêt ; *rejeu poste local (Java) restant, cf. docs/PHASE_10_QA.md |
 
 ## Phase 0 — Audit (2026-12-28)
 
@@ -2993,5 +2993,29 @@ station, puis clôture de la Phase 8 avant les Phases 9-10.
   précache 58 entrées. Reste le rejeu concurrence réel sous émulateur
   (Phase 10, Java requis).
 
-**Prochaine étape :** Phase 10 (QA complète + émulateur si Java
-disponible).
+**Phase 10 terminée (passe unique) — détail dans `docs/PHASE_10_QA.md` :**
+
+- Batterie sandbox complète verte : lint ✅, tests **58/58**, build ✅
+  précache 58 entrées, **0 fichier > 230 l.**, 0 TODO réel, 0 `console.log`,
+  smoke dev (index/main/App en 200 sur code actuel).
+- Hygiène dépendances soldée (A8/A9) : `express`, `@google/genai`,
+  `dotenv`, `@types/express`, `autoprefixer` retirés (zéro référence,
+  sous-chemins vérifiés) ; `react-is@^19.3.1` épinglé en dépendance
+  directe ; **`package-lock.json` committé** (reproductibilité `npm ci`).
+  Incident corrigé en séance : `motion` retiré puis réinstallé — usage
+  via `motion/react`, détecté par `tsc`.
+- `vite.config.ts` : les deux `__dirname` remplacés par `process.cwd()`
+  (alias `@` + plugin de copie build) ; l'avertissement « configLoader
+  natif » a disparu des logs dev/build.
+- Émulateur préparé : section `emulators` dans `firebase.json`
+  (Auth 9099 / Firestore 8080 / UI) ; branchement gardé par
+  `VITE_FIREBASE_EMULATOR=1` dans `lib/firebase.ts` (inactif en prod/tests).
+- Java toujours indisponible dans le sandbox (3 tentatives : binaire
+  absent, JRE GitHub bloqué par le proxy, apt hors liste blanche). Le
+  rejeu concurrence + la checklist complète sont documentés dans
+  `docs/PHASE_10_QA.md` §2–3, prêts à jouer sur un poste Java ≥ 21.
+
+**État final : Phases 0–10 terminées côté sandbox.**
+Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,
+et `firebase deploy --only firestore:rules` pour les écritures
+`logoUrl` / `photoUrl` / `overrideReason` en production.
