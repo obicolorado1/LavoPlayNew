@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import {
+  analyzeOrderAllocation,
+  computeAutoAllocationPlan,
+  isWorkerAvailable,
+  workerCoversSkills,
+} from '../resourceAllocationService';
+import { makeBay, makeEmployee, makeOrder, makeSnapshot, makeVehicleCategory } from './fixtures';
+
+const cats = [makeVehicleCategory()];
+
+describe('moteur d’affectation — analyse (§8.1 à §8.4)', () => {
+  it('propose une baie compatible et un laveur compétent disponible', () => {
+    const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [makeEmployee()], cats);
+    expect(analysis.blockingReason).toBeUndefined();
+    expect(analysis.suggestions.length).toBeGreaterThan(0);
+    expect(analysis.suggestions[0].bay.id).toBe('bay-1');
+    expect(workerCoversSkills(analysis.suggestions[0].workers, analysis.requiredServiceIds)).toBe(true);
+  });
+
+  it('écarte une baie trop petite pour le gabarit du véhicule', () => {
+    const smallBay = makeBay({ vehicleSizeLimit: 'M' });
+    const analysis = analyzeOrderAllocation(makeOrder(), [smallBay], [makeEmployee()], cats);
+    expect(analysis.compatibleBays).toHaveLength(0);
+    expect(analysis.blockingReason).toMatch(/Aucune baie compatible/);
+  });
+
+  it('écarte une baie qui ne prend pas en charge la catégorie de prestation', () => {
+    const bay = makeBay({ compatibleServiceCategoryIds: ['sc-autre'] });
+    const analysis = analyzeOrderAllocation(makeOrder(), [bay], [makeEmployee()], cats);
+    expect(analysis.suggestions).toHaveLength(0);
+    expect(analysis.blockingReason).toMatch(/Aucune baie compatible/);
+  });
+
+  it('écarte une baie réservée ou en maintenance', () => {
+    for (const status of ['RESERVED', 'MAINTENANCE', 'OUT_OF_SERVICE'] as const) {
+      const analysis = analyzeOrderAllocation(
+        makeOrder(),
+        [makeBay({ status })],
+        [makeEmployee()],
+        cats,
+      );
+      expect(analysis.compatibleBays).toHaveLength(0);
+    }
+  });
+
+  it('refuse un laveur en pause/absent ou à capacité atteinte', () => {
+    expect(isWorkerAvailable(makeEmployee({ status: 'BREAK' }))).toBe(false);
+    expect(isWorkerAvailable(makeEmployee({ status: 'ABSENT' }))).toBe(false);
+    expect(isWorkerAvailable(makeEmployee({ currentAssignmentCount: 1 }))).toBe(false);
+
+    const analysis = analyzeOrderAllocation(
+      makeOrder(),
+      [makeBay()],
+      [makeEmployee({ status: 'BREAK' })],
+      cats,
+    );
+    expect(analysis.suggestions).toHaveLength(0);
+    expect(analysis.blockingReason).toMatch(/Équipe insuffisante/);
+  });
+
+  it('refuse une équipe qui ne couvre pas toutes les compétences requises', () => {
+    const worker = makeEmployee({ skillServiceIds: ['srv-autre'] });
+    const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [worker], cats);
+    expect(analysis.suggestions).toHaveLength(0);
+    expect(analysis.blockingReason).toMatch(/compétences requises/);
+  });
+
+  it('compose une équipe complémentaire couvrant plusieurs prestations', () => {
+    const order = makeOrder({
+      servicesSnapshot: [
+        makeSnapshot(),
+        makeSnapshot({
+          serviceId: 'srv-int',
+          categoryId: 'sc-int',
+          serviceName: 'Nettoyage intérieur',
+          categoryName: 'Intérieur',
+        }),
+      ],
+    });
+    const bay = makeBay({ compatibleServiceCategoryIds: ['sc-ext', 'sc-int'] });
+    const extWorker = makeEmployee({ id: 'w-ext', skillServiceIds: ['srv-ext'] });
+    const intWorker = makeEmployee({
+      id: 'w-int',
+      firstName: 'Ibrahim',
+      skillServiceIds: ['srv-int'],
+    });
+    const analysis = analyzeOrderAllocation(order, [bay], [extWorker, intWorker], cats);
+    const team = analysis.suggestions.find((s) => s.workers.length === 2);
+    expect(team).toBeDefined();
+    expect(team?.workers.map((w) => w.id).sort()).toEqual(['w-ext', 'w-int']);
+  });
+
+  it('est déterministe : mêmes entrées, mêmes suggestions dans le même ordre', () => {
+    const input = () => analyzeOrderAllocation(makeOrder(), [makeBay()], [makeEmployee()], cats);
+    expect(input().suggestions.map((s) => s.key)).toEqual(
+      input().suggestions.map((s) => s.key),
+    );
+  });
+});
+
+describe('plan d’affectation automatique (§8.7)', () => {
+  it('ne réutilise jamais la même baie dans un plan', () => {
+    const orders = [
+      makeOrder({ id: 'o1', queueSequence: 1 }),
+      makeOrder({ id: 'o2', queueSequence: 2 }),
+    ];
+    const workers = [
+      makeEmployee({ id: 'w1' }),
+      makeEmployee({ id: 'w2', firstName: 'Mariam' }),
+    ];
+    const plan = computeAutoAllocationPlan(orders, [makeBay()], workers, cats);
+    expect(plan).toHaveLength(1);
+    expect(new Set(plan.map((p) => p.suggestion.bay.id)).size).toBe(plan.length);
+  });
+});

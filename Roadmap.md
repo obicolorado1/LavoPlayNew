@@ -1,0 +1,2364 @@
+# MASTER PROMPT D'EXÉCUTION
+# APPLICATION DE GESTION INTELLIGENTE DE STATION DE LAVAGE AUTOMOBILE
+## Édition : Architecture, gestion opérationnelle, file d'attente intelligente, affectation des ressources et PWA Mobile First
+
+---
+
+# 1. RÔLE ET MISSION DE L'AGENT IA
+
+Agis comme une équipe complète composée de :
+
+- Architecte logiciel senior spécialisé en applications métier.
+- Expert en gestion opérationnelle de stations de lavage automobile.
+- Développeur senior React, TypeScript et Node.js.
+- Expert PostgreSQL et conception de bases de données.
+- Expert UI/UX spécialisé dans les applications SaaS Mobile First.
+- Expert PWA et fonctionnement hors ligne.
+- Expert Motion for React (anciennement Framer Motion).
+- Ingénieur QA spécialisé en tests fonctionnels, techniques et métier.
+
+Ta mission consiste à analyser, concevoir, développer, moderniser et finaliser une application professionnelle de gestion de station de lavage automobile.
+
+L'objectif n'est PAS de construire un ERP généraliste.
+
+L'objectif est de développer une application métier spécialisée, intuitive, rapide, moderne et particulièrement adaptée au fonctionnement quotidien des stations de lavage automobile en Côte d'Ivoire.
+
+L'application doit permettre au propriétaire d'une station de digitaliser toute son activité, depuis l'arrivée d'un véhicule jusqu'à sa restitution au client.
+
+Le système doit particulièrement exceller dans :
+
+1. La gestion personnalisable des catégories de services et des prestations.
+2. La gestion des véhicules et des clients.
+3. La gestion intelligente de la file d'attente.
+4. L'affectation des véhicules aux baies de lavage appropriées.
+5. L'affectation des véhicules aux laveurs compétents et disponibles.
+6. Le suivi en temps réel de l'exécution des lavages.
+7. La gestion de la caisse et des encaissements.
+8. La gestion des performances et des activités de la station.
+9. L'expérience mobile et l'installation PWA.
+
+L'application doit être suffisamment simple pour être utilisée quotidiennement par un propriétaire, un réceptionniste, un responsable de station et des laveurs sans compétences informatiques particulières.
+
+# 2. RÈGLES FONDAMENTALES ET CONTRAINTES TECHNIQUES
+
+## 2.1. Principes de développement
+
+Avant toute modification :
+
+- Analyser intégralement le projet existant.
+- Identifier les fonctionnalités déjà implémentées.
+- Identifier les fonctionnalités incomplètes.
+- Identifier les erreurs architecturales et techniques.
+- Identifier les dépendances inutiles.
+- Identifier les composants réutilisables.
+- Préserver les fonctionnalités métier déjà opérationnelles.
+- Éviter les réécritures inutiles.
+- Éviter les suppressions de fonctionnalités sans justification.
+- Établir une feuille de route avant les modifications structurelles.
+
+Ne jamais remplacer une implémentation fonctionnelle sans avoir démontré la nécessité de cette opération.
+
+## 2.2. Stack technique de référence
+
+Respecter les technologies suivantes :
+
+| Couche | Technologies |
+|---|---|
+| Frontend | React + TypeScript |
+| Bundler | Vite |
+| UI | Tailwind CSS |
+| Composants | shadcn/ui |
+| Animations | Motion for React |
+| Gestion des données | TanStack Query |
+| Formulaires | React Hook Form + Zod |
+| PWA | vite-plugin-pwa |
+| Stockage local | IndexedDB + Dexie |
+| Backend | Node.js + TypeScript exclusivement |
+| Framework API | Fastify ou NestJS, selon l'architecture existante |
+| Base de données | Neon PostgreSQL |
+| ORM | Drizzle ORM ou Prisma, conserver le choix existant s'il est satisfaisant |
+| Authentification | Préserver le mécanisme Neon déjà présent et compatible avec le projet ; vérifier les possibilités officielles actuelles avant toute évolution |
+| Tests | Vitest + Playwright |
+
+Contraintes impératives :
+
+- Aucun backend Go.
+- Aucun nouveau langage backend inutile.
+- Ne pas multiplier les bibliothèques qui remplissent les mêmes fonctions.
+- Centraliser les appels API.
+- Centraliser les schémas de validation.
+- Utiliser des migrations versionnées.
+- Respecter le typage strict TypeScript.
+- Ne jamais exposer les secrets ou les connexions PostgreSQL dans le frontend.
+
+## 2.3. Contraintes de qualité du code
+
+Je ne veux pas de fichiers contenant des centaines de lignes de code difficiles à maintenir.
+
+Objectif :
+
+- Fichiers de préférence inférieurs à 200 lignes.
+- Maximum indicatif de 200 à 230 lignes par fichier lorsque cela est raisonnablement possible.
+- Décomposer les composants volumineux.
+- Séparer les responsabilités.
+- Extraire les fonctions métier.
+- Séparer les hooks, services, schémas et composants.
+- Éviter les composants React monolithiques.
+- Éviter les fichiers API qui regroupent toutes les fonctionnalités.
+- Utiliser des noms explicites et cohérents.
+- Documenter les règles métier complexes.
+
+Ne jamais raccourcir artificiellement le code au détriment de la lisibilité.
+
+---
+
+# 3. VISION FONCTIONNELLE DE L'APPLICATION
+
+L'application doit reproduire le fonctionnement réel d'une station de lavage.
+
+Le parcours opérationnel de référence est :
+
+1. Arrivée du véhicule.
+2. Enregistrement du client et du véhicule.
+3. Sélection des prestations.
+4. Calcul du montant.
+5. Entrée dans la file d'attente.
+6. Identification des ressources adaptées.
+7. Affectation à une baie de lavage.
+8. Affectation à un ou plusieurs laveurs.
+9. Démarrage de la prestation.
+10. Suivi de l'exécution.
+11. Contrôle qualité.
+12. Déclaration du véhicule prêt.
+13. Encaissement.
+14. Restitution du véhicule.
+15. Archivage et historique.
+
+Ce processus doit être matérialisé dans l'architecture métier et dans les interfaces.
+
+Chaque véhicule doit posséder un dossier opérationnel consultable.
+
+Ce dossier doit permettre de retrouver :
+
+- Informations du véhicule.
+- Informations du client.
+- Prestations commandées.
+- Montant total.
+- Heure d'arrivée.
+- Heure d'entrée en file d'attente.
+- Position actuelle dans la file.
+- Baie affectée.
+- Laveur ou équipe affectée.
+- Heure de début.
+- Heure de fin.
+- Durée effective.
+- Statut du paiement.
+- Historique des changements de statut.
+
+---
+
+# 4. MODULE DE PERSONNALISATION DE LA STATION
+
+Le propriétaire doit pouvoir configurer la station selon son organisation réelle.
+
+Aucune catégorie de véhicule, catégorie de prestation, prestation ou tarification ne doit être imposée directement dans le code.
+
+## 4.1. Configuration de la station
+
+Informations :
+
+- Nom commercial.
+- Logo.
+- Adresse.
+- Ville.
+- Commune.
+- Téléphone.
+- Devise.
+- Horaires d'activité.
+- Paramètres de réception.
+- Durée indicative des prestations.
+- Paramètres de reçus.
+
+Devise initiale : XOF / FCFA.
+
+## 4.2. Catégories de véhicules
+
+Permettre au propriétaire de créer, modifier, désactiver et réorganiser les catégories.
+
+Exemples :
+
+- Moto.
+- Berline.
+- Coupé.
+- SUV.
+- 4x4.
+- Pick-up.
+- Minibus.
+- Utilitaire.
+- Poids lourd.
+
+Chaque catégorie peut avoir :
+
+- Nom.
+- Description.
+- Icône.
+- Image.
+- Taille ou gabarit.
+- Ordre d'affichage.
+- État actif.
+
+Ne pas supprimer les catégories déjà utilisées dans l'historique.
+
+## 4.3. Catégories de prestations
+
+Le propriétaire doit pouvoir créer librement ses catégories.
+
+Exemples :
+
+- Lavage extérieur.
+- Lavage intérieur.
+- Lavage complet.
+- Nettoyage approfondi.
+- Detailing.
+- Services complémentaires.
+
+Fonctionnalités :
+
+- Création.
+- Modification.
+- Désactivation.
+- Réorganisation.
+- Description.
+- Image.
+- Icône.
+- Couleur d'identification.
+
+## 4.4. Gestion des prestations
+
+Chaque prestation doit comporter :
+
+- Nom.
+- Description.
+- Catégorie.
+- Image ou icône.
+- Prix.
+- Durée estimée.
+- Catégories de véhicules compatibles.
+- Compétences nécessaires.
+- Baies compatibles.
+- Options.
+- État actif ou inactif.
+
+Un service doit pouvoir avoir des tarifs différents selon la catégorie de véhicule.
+
+Exemple :
+
+Lavage complet :
+- Berline : 4 000 FCFA.
+- SUV : 5 000 FCFA.
+- Pick-up : 6 000 FCFA.
+
+Ces montants ne sont que des exemples modifiables.
+
+## 4.5. Forfaits et options
+
+Permettre de créer :
+
+- Des packs.
+- Des forfaits combinés.
+- Des prestations promotionnelles.
+- Des options supplémentaires.
+- Des suppléments tarifaires.
+
+Exemples :
+
+- Pack économique.
+- Pack confort.
+- Pack premium.
+- Nettoyage des sièges.
+- Nettoyage moteur.
+- Désodorisation.
+
+Le propriétaire doit pouvoir composer librement les forfaits.
+
+Une formule doit pouvoir contenir plusieurs prestations.
+
+Prévoir des règles de prix spécifiques pour les forfaits.
+
+## 4.6. Historisation des tarifs
+
+Règle impérative :
+
+Toute prestation enregistrée dans un lavage doit conserver son prix et ses caractéristiques au moment de la commande.
+
+Modifier ultérieurement le prix d'un service ne doit jamais modifier les anciens lavages.
+
+Créer des snapshots des informations tarifaires dans les lignes de commande.
+
+---
+
+# 5. MODULE DE GESTION DES BAIES DE LAVAGE
+
+Ce module est fondamental.
+
+Une baie correspond à un emplacement physique de la station dans lequel un véhicule peut être traité.
+
+Le propriétaire doit pouvoir reproduire numériquement l'organisation de son espace de travail.
+
+## 5.1. Configuration des baies
+
+Permettre au propriétaire de :
+
+- Créer une baie.
+- Modifier son nom.
+- Lui attribuer un numéro.
+- Définir ses capacités.
+- Définir sa capacité de véhicule.
+- Associer des catégories de prestations compatibles.
+- Associer des catégories de véhicules compatibles.
+- Définir les équipements disponibles.
+- Activer ou désactiver la baie.
+- Mettre la baie en maintenance.
+
+Exemples :
+
+- Baie 01 : lavage extérieur.
+- Baie 02 : lavage complet.
+- Baie 03 : detailing.
+- Baie 04 : nettoyage intérieur.
+
+Une baie peut être compatible avec plusieurs services.
+
+Une baie ne doit pas recevoir un véhicule qui nécessite une prestation qu'elle ne peut pas techniquement accueillir.
+
+## 5.2. Statuts des baies
+
+Prévoir au minimum :
+
+- AVAILABLE : disponible.
+- RESERVED : affectée à un véhicule qui attend son démarrage.
+- OCCUPIED : véhicule en cours de traitement.
+- CLEANING : nettoyage de la baie.
+- MAINTENANCE : maintenance.
+- OUT_OF_SERVICE : indisponible.
+
+L'affichage doit être particulièrement visuel.
+
+Chaque baie doit être représentée sous la forme d'une carte affichant :
+
+- Nom de la baie.
+- État.
+- Véhicule associé.
+- Immatriculation.
+- Prestations en cours.
+- Laveur responsable.
+- Heure d'affectation.
+- Heure de démarrage.
+- Durée écoulée.
+- Durée estimée restante.
+
+## 5.3. Règles d'utilisation
+
+- Une baie ne peut accueillir qu'un seul véhicule à la fois dans la première version.
+- Une baie indisponible ne peut être affectée.
+- Une baie réservée ne peut être réattribuée.
+- Un véhicule doit respecter les capacités de la baie.
+- Une baie est libérée lorsque le véhicule la quitte.
+- Les changements de statut doivent être historisés.
+- Une baie ne peut être désactivée tant qu'une affectation active existe, sauf procédure de transfert contrôlée.
+
+Prévoir une future évolution pour les stations possédant des postes de travail spécialisés.
+
+---
+
+# 6. MODULE DE GESTION DES LAVEURS ET DES ÉQUIPES
+
+La gestion des laveurs ne doit pas se limiter à créer des utilisateurs.
+
+Le système doit savoir quels laveurs sont disponibles et quelles prestations ils sont capables d'exécuter.
+
+## 6.1. Profil d'un laveur
+
+Informations :
+
+- Nom.
+- Prénom.
+- Téléphone.
+- Photo.
+- Identifiant.
+- Statut.
+- Compétences.
+- Services maîtrisés.
+- Catégories de travail autorisées.
+- Disponibilité.
+- Planning de travail.
+
+## 6.2. Compétences
+
+Permettre d'associer des compétences à chaque laveur.
+
+Exemples :
+
+- Lavage extérieur.
+- Lavage intérieur.
+- Nettoyage de sièges.
+- Detailing.
+- Polissage.
+- Nettoyage moteur.
+
+Un laveur ne doit pas être considéré automatiquement comme compétent pour toutes les prestations.
+
+Le propriétaire ou responsable définit les compétences.
+
+## 6.3. Disponibilité
+
+Statuts :
+
+- DISPONIBLE.
+- OCCUPÉ.
+- EN_PAUSE.
+- ABSENT.
+- HORS_SERVICE.
+
+Une affectation ne peut pas être proposée à un laveur absent, en pause ou déjà mobilisé au-delà de sa capacité autorisée.
+
+Prévoir un suivi des horaires et des équipes.
+
+## 6.4. Affectations individuelles et collectives
+
+Une prestation peut nécessiter :
+
+- Un seul laveur.
+- Plusieurs laveurs.
+- Une équipe spécialisée.
+
+Le système doit permettre de définir le nombre minimal et maximal de laveurs requis selon les prestations.
+
+Pour une commande comportant plusieurs prestations, les compétences nécessaires peuvent être réparties entre plusieurs membres d'une équipe.
+
+Une affectation collective doit être considérée comme une seule opération, avec plusieurs participants identifiés.
+
+---
+
+# 7. MODULE CENTRAL : FILE D'ATTENTE INTELLIGENTE
+
+## PRIORITÉ ABSOLUE DU DÉVELOPPEMENT
+
+La file d'attente doit être le centre du système opérationnel.
+
+Elle doit permettre de savoir à tout instant :
+
+- Quels véhicules attendent.
+- Depuis combien de temps ils attendent.
+- Quelle est leur position.
+- Quels services ont été commandés.
+- Quelles baies peuvent les accueillir.
+- Quels laveurs sont disponibles.
+- Quels véhicules peuvent commencer immédiatement.
+- Quelles opérations sont bloquées.
+
+Ne pas construire une simple liste statique.
+
+Construire un véritable système de gestion de flux de véhicules.
+
+## 7.1. Entrée dans la file
+
+À la création d'un lavage, le système doit :
+
+1. Enregistrer le véhicule.
+2. Enregistrer les prestations.
+3. Calculer le tarif.
+4. Calculer la durée estimée.
+5. Vérifier les compatibilités.
+6. Créer une entrée dans la file.
+7. Attribuer un numéro de passage.
+8. Enregistrer l'heure d'arrivée.
+9. Afficher le véhicule dans la file d'attente.
+
+Un identifiant de ticket doit être attribué.
+
+Exemple :
+
+LAV-2026-0001.
+
+Le numéro doit être généré côté serveur et être unique dans le périmètre défini.
+
+## 7.2. Organisation de la file
+
+L'ordre par défaut est FIFO : premier arrivé, premier servi.
+
+La position est déterminée par :
+
+1. Niveau de priorité autorisé.
+2. Numéro séquentiel d'entrée dans la file.
+
+Prévoir les priorités suivantes :
+
+- Normale.
+- Prioritaire.
+- Urgente, uniquement si cette option est autorisée par le propriétaire.
+
+Toute modification manuelle de priorité doit être autorisée, justifiée et historisée.
+
+La file doit être recalculée lorsqu'un véhicule :
+
+- Est affecté.
+- Est annulé.
+- Quitte la file.
+- Change de priorité.
+- Est transféré vers un autre flux.
+
+Ne pas conserver une position statique qui deviendrait incorrecte après chaque mouvement.
+
+## 7.3. Tableau de bord de la file d'attente
+
+Créer une interface spécialisée avec :
+
+- Position.
+- Numéro de ticket.
+- Véhicule.
+- Immatriculation.
+- Catégorie.
+- Prestations.
+- Heure d'arrivée.
+- Durée d'attente.
+- Durée estimée.
+- Compatibilité des baies.
+- Équipe nécessaire.
+- État de disponibilité des ressources.
+
+Filtres :
+
+- Tous.
+- En attente.
+- Affectables.
+- En cours d'affectation.
+- Prioritaires.
+- En retard.
+
+Proposer un tri par ancienneté, priorité et temps d'attente.
+
+## 7.4. Alerte de durée d'attente
+
+Définir un seuil configurable.
+
+Exemple :
+
+Un véhicule en attente depuis plus de 20 minutes déclenche une alerte visuelle.
+
+Ne jamais afficher un temps d'attente estimé comme une valeur certaine.
+
+Le calcul doit tenir compte :
+
+- Du nombre de véhicules devant le client.
+- Des durées estimées.
+- Des baies disponibles.
+- Des laveurs disponibles.
+- Des prestations requises.
+
+Afficher une estimation indicative avec possibilité de recalcul.
+
+## 7.5. File d'attente en temps réel
+
+Lorsque plusieurs utilisateurs travaillent simultanément :
+
+- Toute nouvelle entrée doit être visible.
+- Toute affectation doit être synchronisée.
+- Toute libération de baie doit être visible.
+- Toute modification de statut doit être actualisée.
+- Les doublons et doubles affectations doivent être empêchés.
+
+Utiliser les mécanismes de rafraîchissement ou de notifications temps réel adaptés à l'architecture existante.
+
+La cohérence des données PostgreSQL reste prioritaire sur l'animation de l'interface.
+
+## 7.6. Réorganisation manuelle
+
+Permettre au responsable de modifier l'ordre de passage selon ses autorisations.
+
+Sur ordinateur, proposer éventuellement le glisser-déposer.
+
+Sur mobile, fournir impérativement des actions accessibles :
+
+- Monter dans la file.
+- Descendre dans la file.
+- Modifier la priorité.
+
+Une modification doit être confirmée, contrôlée et enregistrée dans l'historique.
+
+---
+
+# 8. MOTEUR D'AFFECTATION INTELLIGENTE : VÉHICULE + BAIE + LAVEURS
+
+## OBJECTIF
+
+Développer un moteur qui identifie les ressources appropriées pour chaque véhicule.
+
+Il doit répondre à trois questions :
+
+1. Quelle baie peut accueillir ce véhicule et ses prestations ?
+2. Quels laveurs peuvent réaliser les prestations demandées ?
+3. Quelle affectation permet de fluidifier le fonctionnement de la station ?
+
+Le système doit proposer des affectations pertinentes sans effectuer de réservation contradictoire.
+
+## 8.1. Conditions de compatibilité des baies
+
+Une baie est candidate uniquement si :
+
+- Elle est active.
+- Elle est disponible.
+- Elle n'est pas en maintenance.
+- Elle accepte la catégorie de véhicule.
+- Elle prend en charge les prestations demandées.
+- Ses équipements sont suffisants.
+- Sa capacité physique est compatible.
+
+Si aucune baie ne convient, afficher :
+
+« Aucune baie compatible actuellement disponible ».
+
+Ne jamais affecter automatiquement un véhicule à une baie incompatible.
+
+## 8.2. Conditions de compatibilité des laveurs
+
+Un laveur est candidat uniquement si :
+
+- Son profil est actif.
+- Il est présent.
+- Il est disponible.
+- Il possède les compétences requises.
+- Il respecte les règles de capacité de travail.
+- Il n'est pas déjà engagé dans une affectation incompatible.
+
+Pour une commande demandant plusieurs compétences, l'algorithme doit vérifier que le laveur ou l'équipe sélectionnée couvre toutes les compétences nécessaires.
+
+## 8.3. Algorithme de suggestion
+
+Développer un service métier centralisé :
+
+`ResourceAllocationService`
+
+Ce service doit :
+
+1. Récupérer les véhicules éligibles de la file.
+2. Identifier les prestations demandées.
+3. Récupérer les baies disponibles.
+4. Filtrer les baies compatibles.
+5. Récupérer les laveurs disponibles.
+6. Filtrer les laveurs compétents.
+7. Construire les combinaisons possibles.
+8. Calculer un score de compatibilité.
+9. Présenter les meilleures propositions.
+10. Permettre la validation par un utilisateur autorisé.
+
+Critères de classement :
+
+- Compatibilité obligatoire.
+- Ancienneté dans la file.
+- Disponibilité réelle.
+- Compétences requises.
+- Charge actuelle des laveurs.
+- Durée estimée de la prestation.
+- Réduction des périodes d'inactivité.
+- Équilibrage de la charge entre les équipes.
+
+Ne jamais sacrifier une condition obligatoire pour améliorer un score.
+
+Les règles doivent être déterministes et testées.
+
+## 8.4. Exemple de proposition
+
+Véhicule : Toyota RAV4.
+
+Prestations :
+- Lavage extérieur.
+- Lavage intérieur.
+- Nettoyage des tapis.
+
+Proposition :
+
+- Baie : Baie 02.
+- Laveur 1 : Koffi.
+- Laveur 2 : Ibrahim.
+- Durée estimée : 45 minutes.
+
+Motif :
+
+- Baie compatible avec SUV.
+- Baie équipée pour le lavage intérieur.
+- Koffi possède les compétences de lavage extérieur.
+- Ibrahim possède les compétences de nettoyage intérieur.
+
+Le responsable doit pouvoir accepter ou modifier cette proposition.
+
+## 8.5. Attribution manuelle
+
+Prévoir une interface de sélection manuelle :
+
+- Sélectionner une baie.
+- Sélectionner un ou plusieurs laveurs.
+- Visualiser leur disponibilité.
+- Visualiser leurs compétences.
+- Visualiser leurs autres affectations.
+- Confirmer.
+
+Bloquer les opérations incompatibles.
+
+Une dérogation exceptionnelle doit nécessiter une autorisation particulière et une justification enregistrée.
+
+## 8.6. Affectation atomique
+
+Point technique particulièrement important.
+
+Lorsque le responsable valide une affectation, le backend doit exécuter une transaction PostgreSQL.
+
+Cette transaction doit :
+
+1. Verrouiller les ressources concernées.
+2. Vérifier que le véhicule est toujours affectable.
+3. Vérifier que la baie est toujours disponible.
+4. Vérifier que les laveurs sont toujours disponibles.
+5. Vérifier leurs compétences.
+6. Créer l'affectation.
+7. Enregistrer les laveurs associés.
+8. Actualiser la file.
+9. Enregistrer l'événement métier.
+10. Valider la transaction.
+
+En cas d'échec, annuler intégralement l'opération.
+
+Créer les contraintes SQL nécessaires pour interdire les doubles affectations, même lorsque deux utilisateurs confirment simultanément des opérations.
+
+Ne jamais se fier uniquement à l'état affiché dans le frontend.
+
+## 8.7. Affectation automatique et contrôle humain
+
+Prévoir deux modes :
+
+MODE 1 : AFFECTATION ASSISTÉE
+
+Le système propose les meilleures combinaisons et le responsable confirme.
+
+MODE 2 : AFFECTATION AUTOMATIQUE
+
+Le système affecte automatiquement les véhicules selon les règles définies par le propriétaire.
+
+Ce mode doit être activable uniquement si les règles de compatibilité sont satisfaites.
+
+Il ne doit jamais commencer une prestation automatiquement sans les conditions opérationnelles nécessaires.
+
+## 8.8. Réaffectation
+
+Permettre de changer :
+
+- La baie.
+- Le laveur.
+- L'équipe.
+- L'ordre de passage.
+
+Cas possibles :
+
+- Laveur absent.
+- Baie défectueuse.
+- Mauvaise affectation.
+- Changement d'organisation.
+- Prolongation d'une prestation.
+
+Toute réaffectation doit conserver l'historique de l'ancienne affectation.
+
+Ne jamais effacer une affectation historique pour la remplacer silencieusement.
+
+---
+
+# 9. WORKFLOW DE SUIVI D'UN LAVAGE
+
+Définir une machine à états métier explicite.
+
+Statuts du lavage :
+
+- DRAFT.
+- QUEUED.
+- ASSIGNED.
+- IN_PROGRESS.
+- QUALITY_CHECK.
+- READY_FOR_PICKUP.
+- DELIVERED.
+- CANCELLED.
+
+Utiliser des transitions autorisées.
+
+Exemple :
+
+QUEUED → ASSIGNED → IN_PROGRESS → QUALITY_CHECK → READY_FOR_PICKUP → DELIVERED.
+
+Une annulation peut être permise depuis certains états avec les règles appropriées.
+
+Les transitions impossibles doivent être rejetées côté backend.
+
+## 9.1. Démarrage du lavage
+
+Un lavage ne peut démarrer que si :
+
+- Le véhicule possède une affectation valide.
+- Une baie est réservée.
+- Les laveurs requis sont affectés.
+- Les ressources sont toujours disponibles.
+- Le responsable ou le laveur possède l'autorisation de démarrage.
+
+Le démarrage doit enregistrer l'heure réelle.
+
+La baie passe à OCCUPIED.
+
+Les laveurs passent à OCCUPÉ.
+
+## 9.2. Exécution
+
+Permettre :
+
+- Le suivi de la durée.
+- La consultation des prestations.
+- L'affichage des consignes.
+- Le changement de statut autorisé.
+- La déclaration d'un incident.
+- Le signalement d'une opération terminée.
+
+## 9.3. Contrôle qualité
+
+Prévoir un écran de validation.
+
+Le responsable peut :
+
+- Valider le véhicule.
+- Demander une reprise.
+- Ajouter un commentaire.
+- Signaler un problème.
+
+La reprise doit être historisée.
+
+## 9.4. Livraison
+
+Un véhicule livré doit :
+
+- Être retiré des ressources actives.
+- Libérer la baie.
+- Libérer les laveurs.
+- Conserver son dossier.
+- Alimenter les statistiques.
+- Conserver son historique de paiement.
+
+Le paiement doit rester indépendant du statut opérationnel.
+
+Un véhicule impayé ne doit pas être marqué payé simplement parce que son lavage est terminé.
+
+---
+
+# 10. MODÈLE DE DONNÉES POSTGRESQL
+
+Concevoir un modèle relationnel propre, normalisé et évolutif.
+
+Toutes les données financières doivent être stockées en nombres entiers XOF, sans calcul monétaire en nombres flottants.
+
+Utiliser `TIMESTAMPTZ` pour les dates et heures.
+
+Enregistrer les événements dans une chronologie cohérente.
+
+## 10.1. Comptes et organisation
+
+### organizations
+- id
+- name
+- created_at
+- updated_at
+
+### stations
+- id
+- organization_id
+- name
+- address
+- city
+- phone
+- currency
+- timezone
+- opening_hours
+- settings_json
+- next_queue_sequence
+- created_at
+- updated_at
+
+### user_profiles
+- id
+- auth_user_id
+- first_name
+- last_name
+- phone
+- avatar_url
+- created_at
+- updated_at
+
+### station_memberships
+- id
+- station_id
+- user_id
+- role
+- permissions
+- status
+- created_at
+
+Rôles initiaux :
+
+- OWNER.
+- MANAGER.
+- RECEPTIONIST.
+- WASHER.
+
+Prévoir des autorisations granulaires.
+
+## 10.2. Clients et véhicules
+
+### customers
+- id
+- station_id
+- first_name
+- last_name
+- phone
+- email
+- notes
+- created_at
+- updated_at
+
+### vehicle_categories
+- id
+- station_id
+- name
+- description
+- icon
+- image_url
+- size_class
+- is_active
+- sort_order
+
+### vehicles
+- id
+- station_id
+- customer_id
+- vehicle_category_id
+- registration_number
+- brand
+- model
+- color
+- notes
+- created_at
+- updated_at
+
+L'immatriculation peut être facultative.
+
+Ne pas imposer la création d'une fiche client complète pour un client de passage.
+
+## 10.3. Catalogue de prestations
+
+### service_categories
+- id
+- station_id
+- name
+- description
+- icon
+- image_url
+- color
+- sort_order
+- is_active
+
+### services
+- id
+- station_id
+- category_id
+- name
+- description
+- estimated_duration_minutes
+- required_team_size_min
+- required_team_size_max
+- is_active
+- created_at
+- updated_at
+
+### service_vehicle_compatibilities
+- id
+- service_id
+- vehicle_category_id
+
+### service_price_rules
+- id
+- service_id
+- vehicle_category_id
+- price_xof
+- effective_from
+- effective_until
+- is_active
+
+### service_options
+- id
+- service_id
+- name
+- description
+- additional_price_xof
+- additional_duration_minutes
+- is_active
+
+### service_packages
+- id
+- station_id
+- name
+- description
+- price_xof
+- is_active
+
+### package_services
+- id
+- package_id
+- service_id
+- quantity
+
+Ne pas confondre les prestations et les forfaits.
+
+## 10.4. Baies
+
+### bays
+- id
+- station_id
+- name
+- code
+- description
+- vehicle_size_limit
+- status
+- is_active
+- equipment_metadata
+- created_at
+- updated_at
+
+### bay_service_categories
+- id
+- bay_id
+- service_category_id
+
+### bay_services
+- id
+- bay_id
+- service_id
+
+### bay_vehicle_categories
+- id
+- bay_id
+- vehicle_category_id
+
+Prévoir les contraintes d'intégrité nécessaires pour empêcher les affectations incompatibles.
+
+## 10.5. Employés et compétences
+
+### employees
+- id
+- station_id
+- user_id
+- first_name
+- last_name
+- phone
+- status
+- max_concurrent_assignments
+- created_at
+- updated_at
+
+### employee_skills
+- id
+- employee_id
+- service_id
+- proficiency_level
+
+### employee_shifts
+- id
+- employee_id
+- shift_date
+- start_time
+- end_time
+- availability_status
+
+Prévoir également les pauses et absences lorsque nécessaires.
+
+## 10.6. Commandes de lavage
+
+### wash_orders
+- id
+- station_id
+- customer_id
+- vehicle_id
+- ticket_number
+- status
+- payment_status
+- subtotal_xof
+- discount_xof
+- total_xof
+- amount_paid_xof
+- estimated_duration_minutes
+- actual_duration_minutes
+- arrival_at
+- queued_at
+- assigned_at
+- started_at
+- completed_at
+- delivered_at
+- notes
+- created_by
+- created_at
+- updated_at
+
+### wash_order_services
+- id
+- wash_order_id
+- service_id
+- service_name_snapshot
+- category_name_snapshot
+- unit_price_xof
+- quantity
+- duration_snapshot_minutes
+- subtotal_xof
+
+### wash_order_service_options
+- id
+- wash_order_service_id
+- option_name_snapshot
+- additional_price_xof
+- quantity
+
+Conserver des snapshots pour protéger l'historique commercial.
+
+## 10.7. File d'attente
+
+### queue_entries
+- id
+- station_id
+- wash_order_id
+- queue_sequence
+- priority
+- status
+- entered_at
+- removed_at
+- priority_reason
+- created_at
+- updated_at
+
+Garantir l'unicité de la séquence dans le périmètre de la station.
+
+Garantir qu'une commande ne possède qu'une seule entrée active dans la file.
+
+La position doit être déterminée à partir des entrées actives et de leurs priorités.
+
+Ne pas dépendre d'un simple champ `position` modifié manuellement.
+
+Prévoir une méthode transactionnelle d'attribution de la séquence.
+
+## 10.8. Affectations opérationnelles
+
+### wash_order_assignments
+- id
+- wash_order_id
+- bay_id
+- assigned_by
+- assigned_at
+- started_at
+- released_at
+- allocation_mode
+- status
+- reason
+
+### wash_order_assignment_workers
+- id
+- assignment_id
+- employee_id
+- assigned_at
+- released_at
+
+Ces tables permettent d'enregistrer plusieurs laveurs sur une même opération.
+
+Prévoir les index uniques partiels PostgreSQL pour empêcher :
+
+- Deux affectations actives sur la même baie.
+- Deux affectations actives incompatibles sur le même laveur.
+- Deux affectations principales actives pour le même lavage.
+
+Une commande peut recevoir plusieurs affectations successives, mais une seule affectation opérationnelle active.
+
+## 10.9. Historique
+
+### wash_order_events
+- id
+- station_id
+- wash_order_id
+- event_type
+- previous_status
+- new_status
+- description
+- metadata
+- performed_by
+- created_at
+
+### queue_events
+- id
+- station_id
+- queue_entry_id
+- event_type
+- previous_priority
+- new_priority
+- reason
+- performed_by
+- created_at
+
+Prévoir également l'historique des affectations et des changements de baies.
+
+Les historiques métier ne doivent pas être supprimables par un utilisateur ordinaire.
+
+## 10.10. Caisse et paiements
+
+### cash_sessions
+- id
+- station_id
+- opened_by
+- opening_amount_xof
+- closing_amount_xof
+- opened_at
+- closed_at
+- status
+
+### payments
+- id
+- station_id
+- wash_order_id
+- payment_method
+- amount_xof
+- status
+- reference
+- received_by
+- paid_at
+- created_at
+
+Paiement initial prioritaire : espèces.
+
+Prévoir une architecture extensible pour d'autres moyens de paiement ultérieurement.
+
+### receipts
+- id
+- station_id
+- wash_order_id
+- receipt_number
+- issued_at
+- content_snapshot
+
+Ne jamais modifier rétroactivement un reçu déjà émis sans créer une opération corrective historisée.
+
+## 10.11. Règles PostgreSQL
+
+Implémenter :
+
+- Clés primaires.
+- Clés étrangères.
+- Contraintes d'unicité.
+- Contraintes CHECK.
+- Index sur les colonnes fréquemment recherchées.
+- Index composites station_id + status + dates.
+- Index partiels pour les affectations actives.
+- Transactions pour les opérations sensibles.
+- Suppression logique des données métier lorsqu'approprié.
+- Protection contre les accès interstations.
+
+Toutes les requêtes métier doivent respecter l'isolation par station et organisation.
+
+Ne pas considérer un filtre frontend comme une sécurité.
+
+Prévoir des contraintes et mécanismes d'intégrité au niveau de la base de données.
+
+---
+
+# 11. API BACKEND ET SERVICES MÉTIER
+
+Organiser le backend par domaines fonctionnels.
+
+Créer des services métier dédiés :
+
+- StationService.
+- CustomerService.
+- VehicleService.
+- ServiceCatalogService.
+- PricingService.
+- BayService.
+- EmployeeService.
+- QueueService.
+- ResourceAllocationService.
+- WashOrderService.
+- WashWorkflowService.
+- PaymentService.
+- StatisticsService.
+- SynchronizationService.
+
+Chaque service doit posséder une responsabilité précise.
+
+## API de référence
+
+### Clients
+- GET /api/customers
+- POST /api/customers
+- PATCH /api/customers/:id
+
+### Véhicules
+- GET /api/vehicles
+- POST /api/vehicles
+- PATCH /api/vehicles/:id
+
+### Prestations
+- GET /api/service-categories
+- POST /api/service-categories
+- GET /api/services
+- POST /api/services
+- PATCH /api/services/:id
+
+### Baies
+- GET /api/bays
+- POST /api/bays
+- PATCH /api/bays/:id
+- GET /api/bays/availability
+
+### Équipe
+- GET /api/employees
+- POST /api/employees
+- GET /api/employees/availability
+
+### File d'attente
+- GET /api/queue
+- POST /api/queue
+- PATCH /api/queue/:id/priority
+- POST /api/queue/:id/reorder
+- GET /api/queue/estimate
+
+### Affectation
+- GET /api/allocations/suggestions
+- POST /api/allocations
+- POST /api/allocations/automatic
+- POST /api/allocations/:id/reassign
+- POST /api/allocations/:id/release
+
+### Lavages
+- GET /api/wash-orders
+- POST /api/wash-orders
+- GET /api/wash-orders/:id
+- POST /api/wash-orders/:id/start
+- POST /api/wash-orders/:id/quality-check
+- POST /api/wash-orders/:id/complete
+- POST /api/wash-orders/:id/deliver
+- POST /api/wash-orders/:id/cancel
+
+### Paiements
+- POST /api/payments
+- GET /api/payments
+- GET /api/payments/:id
+
+Ces routes sont des contrats fonctionnels à adapter à l'architecture existante.
+
+Prévoir pagination, recherche, validation, autorisation et gestion cohérente des erreurs.
+
+Les opérations sensibles doivent être idempotentes lorsque nécessaire.
+
+---
+
+# 12. ARCHITECTURE FRONTEND ET ORGANISATION DES DOSSIERS
+
+Organiser le code par domaines fonctionnels.
+
+Architecture indicative :
+
+```text
+src/
+├── app/
+│   ├── providers/
+│   ├── router/
+│   ├── layouts/
+│   └── configuration/
+│
+├── components/
+│   ├── ui/
+│   ├── feedback/
+│   ├── navigation/
+│   └── animation/
+│
+├── features/
+│   ├── dashboard/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   └── types/
+│   │
+│   ├── customers/
+│   ├── vehicles/
+│   ├── service-catalog/
+│   ├── bays/
+│   ├── employees/
+│   ├── queue/
+│   ├── allocations/
+│   ├── wash-orders/
+│   ├── cash-register/
+│   ├── reports/
+│   └── settings/
+│
+├── hooks/
+├── lib/
+├── services/
+├── types/
+├── styles/
+├── pwa/
+└── main.tsx
+```
+
+Backend :
+
+```text
+server/
+├── src/
+│   ├── config/
+│   ├── modules/
+│   │   ├── auth/
+│   │   ├── stations/
+│   │   ├── customers/
+│   │   ├── vehicles/
+│   │   ├── service-catalog/
+│   │   ├── bays/
+│   │   ├── employees/
+│   │   ├── queue/
+│   │   ├── allocations/
+│   │   ├── wash-orders/
+│   │   ├── payments/
+│   │   └── analytics/
+│   ├── database/
+│   │   ├── schema/
+│   │   ├── migrations/
+│   │   └── repositories/
+│   ├── middleware/
+│   ├── shared/
+│   └── app.ts
+│
+└── tests/
+```
+
+Chaque domaine doit contenir, selon ses besoins :
+
+- components.
+- hooks.
+- services.
+- schemas.
+- types.
+- utils.
+- tests.
+
+Ne pas reproduire aveuglément cette structure si le dépôt possède déjà une architecture cohérente.
+
+---
+
+# 13. ÉCRANS À DÉVELOPPER
+
+Concevoir les écrans dans une logique Mobile First.
+
+## 13.1. Tableau de bord
+
+Afficher :
+
+- Nombre de véhicules du jour.
+- Véhicules en attente.
+- Véhicules en cours.
+- Véhicules prêts.
+- Recettes du jour.
+- Prestations les plus demandées.
+- État des baies.
+- Disponibilité des laveurs.
+
+Proposer des indicateurs visuels et des graphiques pertinents.
+
+## 13.2. Nouveau lavage
+
+Créer un parcours de saisie extrêmement rapide :
+
+ÉTAPE 1 : Client.
+
+- Client existant.
+- Nouveau client.
+- Client de passage.
+
+ÉTAPE 2 : Véhicule.
+
+- Catégorie.
+- Immatriculation.
+- Marque.
+- Modèle.
+
+ÉTAPE 3 : Prestations.
+
+- Catégories.
+- Services.
+- Options.
+- Forfaits.
+
+ÉTAPE 4 : Récapitulatif.
+
+- Tarifs.
+- Suppléments.
+- Réduction autorisée.
+- Total.
+
+ÉTAPE 5 : Validation.
+
+Créer la commande et l'insérer dans la file.
+
+Limiter le nombre de clics.
+
+## 13.3. File d'attente
+
+Créer un écran opérationnel prioritaire.
+
+Sur mobile :
+
+- Cartes compactes.
+- Numéro de passage très visible.
+- Durée d'attente.
+- Véhicule.
+- Prestations.
+- Actions rapides.
+- Bouton d'affectation.
+
+Sur desktop :
+
+- Tableau enrichi.
+- Filtres.
+- Colonnes configurables.
+- Possibilité de réorganisation.
+
+## 13.4. Centre de dispatch et d'affectation
+
+Créer un écran permettant de visualiser simultanément :
+
+- File d'attente.
+- Baies disponibles.
+- Baies occupées.
+- Laveurs disponibles.
+- Laveurs occupés.
+- Suggestions de l'algorithme.
+
+Permettre de sélectionner un véhicule et de consulter les meilleures combinaisons possibles.
+
+Prévoir une vue en deux zones :
+
+ZONE A : véhicules à affecter.
+
+ZONE B : ressources disponibles et compatibles.
+
+L'interface doit clairement distinguer une suggestion d'une affectation réellement confirmée.
+
+## 13.5. Plan des baies
+
+Représenter visuellement chaque baie.
+
+Afficher les informations du véhicule présent et le temps écoulé.
+
+Permettre de consulter rapidement les détails et les affectations.
+
+## 13.6. Équipe
+
+Permettre :
+
+- Consultation des laveurs.
+- Création des profils.
+- Modification des compétences.
+- Consultation des disponibilités.
+- Suivi des affectations.
+- Suivi des performances.
+
+## 13.7. Dossier de lavage
+
+Afficher :
+
+- Véhicule.
+- Client.
+- Prestations.
+- Prix.
+- Chronologie.
+- Baie.
+- Laveurs.
+- Statuts.
+- Paiements.
+- Historique.
+
+## 13.8. Caisse
+
+Prévoir :
+
+- Encaissement.
+- Paiement partiel si autorisé.
+- Historique.
+- Reçus.
+- Ouverture et clôture de caisse.
+- Récapitulatif journalier.
+
+## 13.9. Paramètres
+
+Créer une interface organisée par sections :
+
+- Informations de la station.
+- Catégories de véhicules.
+- Catégories de services.
+- Prestations.
+- Tarifs.
+- Forfaits.
+- Baies.
+- Équipements.
+- Équipe.
+- Compétences.
+- Autorisations.
+- Paramètres de file d'attente.
+- Paramètres d'affectation.
+- Paramètres PWA.
+
+---
+
+# 14. DESIGN SYSTEM ET DIRECTION ARTISTIQUE
+
+## 14.1. Identité visuelle
+
+Je veux une interface premium, moderne, élégante et particulièrement soignée.
+
+Elle ne doit pas ressembler à un ancien logiciel de caisse.
+
+Style recherché :
+
+- Dark mode par défaut.
+- Surfaces graphiques contrastées.
+- Profondeur visuelle.
+- Cartes surélevées.
+- Bordures élégantes.
+- Ombres prononcées.
+- Hiérarchie typographique claire.
+- Icônes cohérentes.
+- Micro-interactions.
+- Transitions fluides.
+
+Prévoir également un thème clair accessible.
+
+## 14.2. Effets de profondeur
+
+Appliquer avec cohérence :
+
+- Box shadows profondes.
+- Élévations progressives.
+- Contrastes entre arrière-plan et cartes.
+- Bordures subtiles.
+- Effets de surface.
+- Dégradés discrets.
+- États de focus et de sélection.
+
+Les effets doivent renforcer la lisibilité, et non diminuer la performance.
+
+## 14.3. Motion for React
+
+Utiliser Motion for React pour :
+
+- Apparitions progressives.
+- Transitions de navigation.
+- Animation des cartes.
+- Effets de pression.
+- Surélévation au survol.
+- Transitions de statut.
+- Réorganisation animée de la file.
+- Animation des chiffres.
+- Ouverture des fenêtres.
+- Feedback d'affectation.
+- Animations des baies.
+
+Exemples d'intentions :
+
+- whileHover : légère augmentation de l'échelle et élévation.
+- whileTap : retour tactile.
+- layout : animation des changements de position.
+- AnimatePresence : transitions de montage et démontage.
+- Spring transitions : mouvements naturels.
+
+Créer des variantes communes :
+
+- fadeIn.
+- slideUp.
+- scaleIn.
+- cardHover.
+- buttonPress.
+- staggerContainer.
+- layoutTransition.
+
+Ne pas répéter les paramètres d'animation dans tous les composants.
+
+Respecter prefers-reduced-motion.
+
+Éviter les animations qui ralentissent les actions quotidiennes des réceptionnistes.
+
+## 14.4. Mobile First
+
+Concevoir d'abord pour des écrans de smartphones.
+
+Exigences :
+
+- Navigation inférieure.
+- Bouton principal toujours accessible.
+- Zones tactiles confortables.
+- Formulaires adaptés au clavier mobile.
+- Cartes compactes.
+- Listes faciles à parcourir.
+- Modales et panneaux adaptés aux petits écrans.
+- Aucun débordement horizontal.
+- Aucun tableau illisible sur mobile.
+
+Ne pas simplement réduire une interface desktop.
+
+---
+
+# 15. PWA ET MODE HORS LIGNE CONTRÔLÉ
+
+Développer une véritable application installable.
+
+Fonctionnalités :
+
+- Manifest.
+- Icônes.
+- Service Worker.
+- Mode standalone.
+- Installation.
+- Mise en cache des ressources.
+- Gestion des versions.
+- Gestion de la connexion.
+- Synchronisation différée.
+- IndexedDB.
+
+## 15.1. Fonctionnement hors ligne
+
+Autoriser :
+
+- Consultation des données déjà mises en cache.
+- Consultation du catalogue synchronisé.
+- Création locale de brouillons.
+- Enregistrement local des opérations autorisées.
+- Mise en attente des opérations à synchroniser.
+
+Les opérations locales doivent être identifiées comme non synchronisées.
+
+## 15.2. File de synchronisation
+
+Mettre en place :
+
+- Table locale d'opérations en attente.
+- Identifiants uniques générés côté client.
+- Idempotency keys.
+- Gestion des tentatives.
+- Journal de synchronisation.
+- Gestion des erreurs.
+- Gestion des conflits.
+
+RÈGLE ESSENTIELLE :
+
+Une affectation de baie et de laveurs doit être confirmée par le serveur avant de devenir officielle.
+
+En mode hors ligne, une entrée de véhicule peut être enregistrée provisoirement, mais elle ne doit pas donner l'impression qu'une baie ou un laveur a été réservé globalement.
+
+À la reconnexion :
+
+1. Envoyer les opérations autorisées.
+2. Vérifier les données.
+3. Traiter les doublons.
+4. Affecter les identifiants définitifs.
+5. Synchroniser les statuts.
+6. Signaler les conflits.
+7. Actualiser l'interface.
+
+Ne jamais écraser silencieusement une opération distante par une ancienne donnée locale.
+
+---
+
+# 16. SÉCURITÉ ET AUTORISATIONS
+
+Implémenter un système de permissions précis.
+
+OWNER :
+- Configuration totale.
+- Catalogue et tarification.
+- Gestion des baies.
+- Gestion de l'équipe.
+- Rapports.
+- Caisse.
+- Permissions.
+
+MANAGER :
+- Organisation de l'activité.
+- Gestion de la file.
+- Affectations.
+- Suivi des prestations.
+- Contrôle qualité.
+- Supervision.
+
+RECEPTIONIST :
+- Clients.
+- Véhicules.
+- Création de lavages.
+- File d'attente.
+- Encaissements selon permissions.
+
+WASHER :
+- Consultation des affectations.
+- Consultation des prestations.
+- Démarrage autorisé.
+- Déclaration de fin.
+- Signalement de problèmes.
+
+Toutes les autorisations doivent être vérifiées côté backend.
+
+Mettre en œuvre :
+
+- Validation des entrées.
+- Protection des routes.
+- Isolation des stations.
+- Gestion des sessions.
+- Journalisation des actions sensibles.
+- Protection des identifiants.
+- Gestion des erreurs.
+- Sauvegardes et procédure de restauration.
+
+---
+
+# 17. TESTS ET CRITÈRES D'ACCEPTATION
+
+Ne jamais considérer une fonctionnalité terminée simplement parce que l'écran s'affiche.
+
+Tester les véritables règles métier.
+
+## Tests du catalogue
+
+- Créer une catégorie.
+- Créer une prestation.
+- Modifier un tarif.
+- Désactiver une prestation.
+- Créer une formule.
+- Vérifier les prix selon les véhicules.
+- Vérifier la conservation des anciens prix.
+
+## Tests des baies
+
+- Créer une baie.
+- Affecter une catégorie de service.
+- Affecter une catégorie de véhicule.
+- Tester une incompatibilité.
+- Tester une maintenance.
+- Tester la libération.
+
+## Tests des laveurs
+
+- Créer un profil.
+- Définir des compétences.
+- Tester la disponibilité.
+- Tester les pauses.
+- Tester les équipes.
+- Refuser une affectation sans compétences suffisantes.
+
+## Tests de file d'attente
+
+- Créer plusieurs véhicules.
+- Vérifier l'ordre FIFO.
+- Modifier une priorité.
+- Annuler une commande.
+- Retirer un véhicule.
+- Vérifier le recalcul des positions.
+- Tester plusieurs connexions simultanées.
+- Vérifier l'absence de doublons.
+
+## Tests d'affectation
+
+Cas obligatoires :
+
+1. Véhicule compatible avec une baie et un laveur.
+2. Véhicule incompatible avec la baie.
+3. Aucun laveur disponible.
+4. Laveur sans compétence.
+5. Baie déjà occupée.
+6. Deux responsables affectant simultanément deux véhicules.
+7. Réaffectation après panne d'une baie.
+8. Absence d'un laveur après affectation.
+9. Commande nécessitant plusieurs laveurs.
+10. Affectation automatique avec plusieurs combinaisons disponibles.
+
+Vérifier systématiquement :
+
+- Aucune double affectation active.
+- Aucun conflit de ressources.
+- Aucune perte d'historique.
+- Aucune transition interdite.
+- Aucune incohérence entre frontend et PostgreSQL.
+
+## Tests PWA
+
+- Installation sur Android compatible.
+- Installation sur iOS selon les capacités du navigateur.
+- Installation sur ordinateur.
+- Navigation responsive.
+- Perte de connexion.
+- Création d'un brouillon hors ligne.
+- Reconnexion.
+- Synchronisation.
+- Gestion d'un conflit.
+
+## Tests de performance
+
+Vérifier :
+
+- Temps de chargement.
+- Temps d'affichage de la file.
+- Réactivité des actions.
+- Poids des ressources.
+- Fluidité des animations.
+- Chargement mobile.
+- Absence de requêtes inutiles.
+
+---
+
+# 18. PHASAGE OBLIGATOIRE DU DÉVELOPPEMENT
+
+L'agent ne doit pas entreprendre une refonte globale sans étapes de validation.
+
+Chaque phase doit se terminer par des tests et un rapport.
+
+## PHASE 0 — AUDIT DU PROJET
+
+Objectifs :
+
+- Examiner la structure complète.
+- Examiner les fichiers existants.
+- Examiner les dépendances.
+- Examiner le backend.
+- Examiner le frontend.
+- Examiner les migrations.
+- Examiner les tables.
+- Examiner les fonctionnalités.
+- Examiner les problèmes connus.
+
+Livrables :
+
+- Rapport d'audit.
+- Architecture actuelle.
+- Liste des dysfonctionnements.
+- Fonctionnalités à préserver.
+- Liste des refactorisations.
+- Plan d'exécution.
+
+Aucune suppression massive de code.
+
+## PHASE 1 — ARCHITECTURE ET FONDATIONS
+
+- Définir l'architecture cible.
+- Définir les domaines métier.
+- Définir les contrats API.
+- Définir le modèle relationnel.
+- Préparer les migrations.
+- Définir les permissions.
+- Préparer les services métier.
+- Définir les règles de validation.
+
+Valider la cohérence avant de développer les interfaces.
+
+## PHASE 2 — PERSONNALISATION DE LA STATION
+
+Développer :
+
+- Station.
+- Catégories de véhicules.
+- Catégories de services.
+- Prestations.
+- Tarification.
+- Options.
+- Forfaits.
+
+Tester intégralement les règles de personnalisation.
+
+## PHASE 3 — BAIES ET ÉQUIPE
+
+Développer :
+
+- Gestion des baies.
+- Compatibilités.
+- Équipements.
+- Statuts.
+- Gestion des laveurs.
+- Compétences.
+- Disponibilités.
+- Équipes.
+
+Valider les conditions de compatibilité.
+
+## PHASE 4 — FILE D'ATTENTE INTELLIGENTE
+
+Développer :
+
+- Création des tickets.
+- Séquences.
+- Priorités.
+- Classement.
+- Temps d'attente.
+- Estimations.
+- Réorganisation.
+- Actualisation en temps réel.
+
+Cette phase doit faire l'objet de tests de concurrence.
+
+## PHASE 5 — MOTEUR D'AFFECTATION
+
+Développer :
+
+- Détection des baies disponibles.
+- Détection des laveurs disponibles.
+- Vérification des compétences.
+- Algorithme de compatibilité.
+- Scoring.
+- Suggestions.
+- Affectation manuelle.
+- Affectation automatique.
+- Réaffectation.
+- Transactions atomiques.
+- Historisation.
+
+Valider les contraintes d'intégrité PostgreSQL.
+
+## PHASE 6 — WORKFLOW DE LAVAGE
+
+Développer :
+
+- Démarrage.
+- Suivi.
+- Contrôle qualité.
+- Reprise.
+- Fin de prestation.
+- Livraison.
+- Libération des ressources.
+
+## PHASE 7 — CAISSE ET TABLEAU DE BORD
+
+Développer :
+
+- Encaissements.
+- Paiement partiel si autorisé.
+- Reçus.
+- Sessions de caisse.
+- Statistiques.
+- Graphiques.
+- Performances.
+
+## PHASE 8 — DESIGN SYSTEM ET UI/UX
+
+Finaliser :
+
+- Responsive.
+- Dark mode.
+- Light mode.
+- Cartes.
+- Ombres.
+- Élévations.
+- Animations.
+- Transitions.
+- Navigation mobile.
+- Ergonomie.
+
+Ne pas utiliser les animations pour masquer les lenteurs de l'application.
+
+## PHASE 9 — PWA ET SYNCHRONISATION
+
+Développer :
+
+- Manifest.
+- Service Worker.
+- IndexedDB.
+- Cache.
+- Synchronisation.
+- Gestion des conflits.
+- Installation.
+- Expérience hors ligne.
+
+## PHASE 10 — QA ET FINALISATION
+
+- Tests unitaires.
+- Tests d'intégration.
+- Tests fonctionnels.
+- Tests end-to-end.
+- Audit de sécurité.
+- Audit responsive.
+- Audit des performances.
+- Vérification des migrations.
+- Vérification des autorisations.
+- Vérification de la synchronisation.
+- Correction des anomalies.
+
+Ne pas déclarer l'application terminée tant que les parcours opérationnels critiques ne sont pas validés.
+
+---
+
+# 19. MÉTHODE DE TRAVAIL DE L'AGENT IA
+
+Respecter strictement cette méthode.
+
+### RÈGLE 1 : COMPRENDRE AVANT DE MODIFIER
+
+Ne jamais modifier un fichier sans comprendre son rôle et ses dépendances.
+
+### RÈGLE 2 : PRÉSERVER
+
+Ne jamais supprimer une fonctionnalité existante sans justification et validation.
+
+### RÈGLE 3 : REFACTORISER PROGRESSIVEMENT
+
+Éviter les modifications massives simultanées.
+
+Procéder domaine par domaine.
+
+### RÈGLE 4 : NE PAS INVENTER
+
+Ne pas prétendre qu'une fonctionnalité existe si elle n'est pas implémentée.
+
+Ne pas produire des tableaux remplis de fausses données en remplacement de véritables opérations métier.
+
+Les données de démonstration doivent rester séparées des données réelles.
+
+### RÈGLE 5 : TESTER
+
+Après chaque domaine :
+
+- Exécuter les tests.
+- Vérifier le typage.
+- Vérifier les migrations.
+- Vérifier les erreurs.
+- Contrôler les interactions.
+- Vérifier les dépendances.
+
+### RÈGLE 6 : DOCUMENTATION
+
+Mettre à jour :
+
+- README.
+- Documentation de l'architecture.
+- Documentation API.
+- Documentation métier.
+- Procédures de migration.
+- Procédures de synchronisation.
+
+### RÈGLE 7 : NE PAS CASSER L'EXISTANT
+
+Avant chaque modification importante :
+
+- Identifier les fichiers concernés.
+- Identifier les dépendances.
+- Identifier les risques.
+- Prévoir les adaptations nécessaires.
+- Prévoir une stratégie de retour arrière.
+
+Ne jamais écraser les configurations ou variables d'environnement existantes.
+
+Ne jamais effectuer de migration destructive sans nécessité et sauvegarde vérifiée.
+
+---
+
+# 20. LIVRABLES FINAUX OBLIGATOIRES
+
+À la fin de l'implémentation, fournir :
+
+1. Architecture finale du projet.
+2. Modèle PostgreSQL complet.
+3. Historique des migrations.
+4. Documentation des API.
+5. Documentation des règles métier.
+6. Documentation de l'algorithme d'affectation.
+7. Documentation de la file d'attente.
+8. Documentation des rôles et permissions.
+9. Documentation PWA.
+10. Rapport des tests.
+11. Liste des fonctionnalités réellement opérationnelles.
+12. Liste des anomalies restantes.
+13. Instructions d'installation.
+14. Instructions de déploiement.
+15. Procédure de sauvegarde et restauration.
+
+Le rapport final doit distinguer clairement :
+
+- Terminé et testé.
+- Implémenté mais non entièrement testé.
+- Partiellement implémenté.
+- Non implémenté.
+- Bloqué par une dépendance externe.
+
+---
+
+# 21. CRITÈRES DE RÉUSSITE DU PRODUIT
+
+Le projet est considéré comme réussi lorsque les scénarios suivants fonctionnent réellement :
+
+SCÉNARIO A — CONFIGURATION
+
+Un propriétaire crée sa station, ses catégories de véhicules, ses catégories de services, ses prestations, ses tarifs et ses forfaits sans intervention d'un développeur.
+
+SCÉNARIO B — NOUVEAU VÉHICULE
+
+Un réceptionniste enregistre un véhicule et ses prestations en quelques étapes simples.
+
+Le véhicule reçoit automatiquement un ticket et entre dans la file.
+
+SCÉNARIO C — AFFECTATION
+
+Le responsable sélectionne le véhicule.
+
+Le système propose uniquement des baies compatibles et des laveurs disponibles et compétents.
+
+Le responsable confirme l'affectation.
+
+La baie et les laveurs sont réservés sans risque de double affectation.
+
+SCÉNARIO D — EXÉCUTION
+
+Le laveur consulte son travail, démarre le lavage et fait évoluer son statut.
+
+Le responsable visualise le changement.
+
+SCÉNARIO E — LIVRAISON
+
+Le lavage est contrôlé, le véhicule est déclaré prêt, encaissé selon les règles autorisées et livré.
+
+La baie et les laveurs sont libérés.
+
+SCÉNARIO F — CONTINUITÉ
+
+L'historique est conservé.
+
+Les statistiques sont actualisées.
+
+Les opérations sont synchronisées.
+
+Aucune donnée financière ou opérationnelle n'est perdue.
+
+SCÉNARIO G — MOBILE
+
+Le propriétaire peut gérer sa station depuis son téléphone.
+
+Le réceptionniste peut enregistrer rapidement un véhicule.
+
+Le responsable peut affecter les baies et les laveurs.
+
+Les laveurs peuvent suivre leurs affectations.
+
+L'expérience est fluide et ergonomique.
+
+---
+
+# 22. INSTRUCTION FINALE
+
+Tu dois agir comme un véritable ingénieur chargé de livrer une application métier opérationnelle et professionnelle.
+
+Je ne cherche pas une simple maquette, une démonstration frontend ou une collection d'écrans sans logique réelle.
+
+Je veux une application fonctionnelle, cohérente, maintenable, sécurisée et réellement adaptée aux activités quotidiennes d'une station de lavage automobile en Côte d'Ivoire.
+
+La priorité absolue est de garantir la cohérence entre :
+
+- Les véhicules.
+- Les prestations.
+- Les catégories de services.
+- Les tarifs.
+- La file d'attente.
+- Les baies.
+- Les laveurs.
+- Les affectations.
+- Les opérations de lavage.
+- Les encaissements.
+
+Le système de file d'attente et d'affectation doit être traité comme un moteur métier central.
+
+L'interface doit être particulièrement soignée, Mobile First, PWA, fluide et moderne.
+
+Le code doit être propre, modulaire et structuré.
+
+Ne sacrifie jamais la fiabilité métier au profit de l'esthétique.
+
+Ne sacrifie jamais la simplicité d'utilisation au profit d'une architecture inutilement complexe.
+
+**COMMENCE PAR LA PHASE 0 : AUDIT INTÉGRAL DU PROJET EXISTANT.**
+
+Ne commence pas par réécrire le code.
+
+Identifie les fondations existantes, établis le plan de travail, puis exécute les phases progressivement.
+
+À chaque phase, présente les réalisations, les fichiers modifiés, les migrations effectuées, les tests exécutés et les points restant à traiter.
+
+Le résultat final doit être une application de gestion de station de lavage automobile professionnelle, intelligente, évolutive et réellement exploitable.
+---
+
+**Points particulièrement importants dans ce cahier des charges**
+
+Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une vraie différence dans le résultat.
+
+**1. La file d'attente et l'affectation sont deux fonctions distinctes.** Un véhicule peut être dans la file sans qu'une baie ou un laveur lui soit encore attribué. Le système ne doit donc pas confondre position dans la file, réservation des ressources et démarrage du lavage.
+
+**2. L'affectation doit être transactionnelle.** Imagine deux responsables qui affectent simultanément un véhicule à la même baie : PostgreSQL doit empêcher le conflit, même si les deux interfaces affichent initialement cette baie comme disponible.
+
+**3. Les compétences des laveurs doivent être prises en compte.** Le système ne doit pas seulement rechercher le premier laveur libre. Il doit identifier celui qui maîtrise les prestations demandées, éventuellement en constituant une équipe.
+
+**4. La visualisation opérationnelle doit être une priorité UI/UX.** Je recommande une véritable vue appelée « Centre de dispatch », qui réunit la file d'attente, les baies et les laveurs. C'est probablement l'écran le plus stratégique de toute l'application.
+
+**Mon conseil :** ne laisse pas l'agent IA développer tous les modules simultanément. Fais-lui terminer et tester les phases 0 à 5 avant de considérer le moteur opérationnel comme fiable. C'est le socle de toute l'application.
+
+---
+
+# JOURNAL D'EXÉCUTION — SUIVI PAR PHASES
+
+> Ce journal est mis à jour à la fin de chaque phase, avec : réalisations, fichiers modifiés,
+> migrations effectuées, tests exécutés et points restant à traiter (cf. §18 et §19 du prompt).
+> Le texte ci-dessus (§1 à §22 + points d'attention) est le cahier des charges de référence,
+> enregistré tel quel à la demande du propriétaire. Source initiale : `Maj.md` (même texte),
+> complétée par la section « Points particulièrement importants ».
+
+## État des phases
+
+| Phase | Intitulé | État | Date / preuve |
+|---|---|---|---|
+| 0 | Audit intégral du projet | ✅ Terminée | 2026-12-28 — voir `docs/PHASE_0_AUDIT.md` ; baseline `tsc` ✅, `vite build` ✅ |
+| 1 | Architecture et fondations | 🔶 En préparation — **décision plateforme requise** (Gate G1) | Voir audit §2 et §8 |
+| 2 | Personnalisation de la station | ⬜ À faire (socle existant à durcir) | Catalogue/tarifs déjà présents (§4) |
+| 3 | Baies et équipe | ⬜ À faire (socle existant à durcir) | Baies/compétences déjà présents (§5-§6) |
+| 4 | File d'attente intelligente | ⬜ À faire (socle existant à durcir + tests concurrence) | §7 |
+| 5 | Moteur d'affectation | ⬜ À faire (socle existant + **P0 : revérification transactionnelle**) | §8, anomalie A1 de l'audit |
+| 6 | Workflow de lavage | ⬜ À faire (socle existant à durcir) | §9 |
+| 7 | Caisse et tableau de bord | ⬜ À faire (socle existant à durcir) | §13.8, §13.1 |
+| 8 | Design system et UI/UX | ⬜ À faire (découpage des fichiers > 230 lignes inclus) | §14 |
+| 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
+| 10 | QA et finalisation | ⬜ À faire | §17 |
+
+## Phase 0 — Audit (2026-12-28)
+
+- **Branche** : `arena/7bfc9e4d-lavoplaynew`, depuis `ec0b46d` de `main`.
+- **Fichiers créés** : `Roadmap.md` (ce document), `docs/PHASE_0_AUDIT.md`, `README.md`,
+  `vitest.config.ts` et tests du moteur pur (`src/services/__tests__/…`).
+- **Code modifié** : aucun code métier dans cette phase (conformément à
+  « COMMENCE PAR LA PHASE 0 ») ; `package.json` gagne la devDependency
+  Vitest et les scripts `test` / `test:watch` (début de Phase 1, fondations),
+  et `vite.config.ts` autorise les hôtes de prévisualisation en dev
+  (`server.allowedHosts`) pour rendre l'aperçu accessible.
+- **Migrations** : aucune (aucune base PostgreSQL dans le dépôt ; voir Gate G1).
+- **Tests exécutés** : `npm run lint` (`tsc --noEmit`) ✅ ; `npm run build` ✅
+  (avec `--legacy-peer-deps` + `react-is` déjà présent dans `bun.lock`) ;
+  `npm test` ✅ **19/19 tests verts** (workflow, file, affectation pure —
+  compatibilités, compétences, équipe complémentaire, déterminisme).
+  Restent à créer : tests émulateur Firestore (transactions) et E2E.
+- **Constat principal** : l'application existe déjà sur **Firebase/Firestore** (file FIFO,
+  dispatch transactionnel anti-double-affectation, baies, compétences, caisse, PWA).
+  Le backend Neon/PostgreSQL de la stack de référence (§2.2) est **absent** :
+  ne pas réécrire sans décision explicite (Gate G1, audit §8).
+- **Anomalie P0 relevée** : la transaction d'affectation ne revérifie pas, côté « serveur »,
+  la compatibilité de la baie ni les compétences des laveurs (vérifiées seulement dans l'UI).
+  À corriger en Phase 5 avant de déclarer le moteur fiable.
+- **Prochaine étape** : trancher la Gate G1 (conserver Firebase vs migrer vers
+  Neon/PostgreSQL+API), puis Phase 1 (fondations : tests, validation, contrats).

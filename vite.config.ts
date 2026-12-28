@@ -104,6 +104,9 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Dev uniquement : autorise l'accès via l'hôte de prévisualisation/tunnel
+      // (le contrôle d'hôte Vite bloquerait sinon les aperçus distants).
+      allowedHosts: true as const,
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },

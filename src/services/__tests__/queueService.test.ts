@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { buildQueueViews, sortQueuedOrders } from '../queueService';
+import { makeBay, makeEmployee, makeOrder, NOW } from './fixtures';
+
+describe('file d’attente (§7)', () => {
+  it('trie en FIFO à priorité égale (séquence puis arrivée)', () => {
+    const orders = [
+      makeOrder({ id: 'c', queueSequence: 3 }),
+      makeOrder({ id: 'a', queueSequence: 1 }),
+      makeOrder({ id: 'b', queueSequence: 2 }),
+    ];
+    expect(sortQueuedOrders(orders).map((o) => o.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('place les priorités autorisées avant l’ordre FIFO', () => {
+    const orders = [
+      makeOrder({ id: 'normal-ancien', queueSequence: 1, priority: 'NORMAL' }),
+      makeOrder({ id: 'urgent-recent', queueSequence: 9, priority: 'URGENT' }),
+      makeOrder({ id: 'prio-milieu', queueSequence: 5, priority: 'PRIORITY' }),
+    ];
+    expect(sortQueuedOrders(orders).map((o) => o.id)).toEqual([
+      'urgent-recent',
+      'prio-milieu',
+      'normal-ancien',
+    ]);
+  });
+
+  it('ne retient que les commandes en file (statut QUEUED)', () => {
+    const orders = [
+      makeOrder({ id: 'attente', queueSequence: 2 }),
+      makeOrder({ id: 'affectee', queueSequence: 1, status: 'ASSIGNED' }),
+      makeOrder({ id: 'annulee', queueSequence: 3, status: 'CANCELLED' }),
+    ];
+    expect(sortQueuedOrders(orders).map((o) => o.id)).toEqual(['attente']);
+  });
+
+  it('recalcule des positions contiguës à partir des entrées actives', () => {
+    const orders = [
+      makeOrder({ id: 'a', queueSequence: 10 }),
+      makeOrder({ id: 'b', queueSequence: 20 }),
+      makeOrder({ id: 'c', queueSequence: 30 }),
+    ];
+    const views = buildQueueViews(orders, [makeBay()], [makeEmployee()], 20, NOW);
+    expect(views.map((v) => [v.order.id, v.position])).toEqual([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]);
+
+    // Après affectation du premier, les positions se resserrent (pas de trou).
+    const after = buildQueueViews(
+      orders.map((o) => (o.id === 'a' ? { ...o, status: 'ASSIGNED' as const } : o)),
+      [makeBay()],
+      [makeEmployee()],
+      20,
+      NOW,
+    );
+    expect(after.map((v) => [v.order.id, v.position])).toEqual([
+      ['b', 1],
+      ['c', 2],
+    ]);
+  });
+
+  it('signale le retard selon le seuil configurable et estime un démarrage (>= 0)', () => {
+    const late = makeOrder({ arrivalAtMs: NOW - 30 * 60_000 });
+    const views = buildQueueViews([late], [makeBay()], [makeEmployee()], 20, NOW);
+    expect(views[0].waitMinutes).toBe(30);
+    expect(views[0].isLate).toBe(true);
+    expect(views[0].estimatedStartMinutes).toBeGreaterThanOrEqual(0);
+  });
+});
