@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (12 passes) | 2026-12-28 — + PIN gérant, dispatch et clients découpés ; reste 6 fichiers > 230 l. (TeamAccessTab en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (13 passes) | 2026-12-28 — + accès équipe, support webmaster et messagerie découpés ; reste 3 fichiers > 230 l. (CashRegisterView en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2907,3 +2907,26 @@ restantes, avant les Phases 9-10 (PWA/sync, QA complète).
 
 **Prochaine étape :** accès équipe et support webmaster, puis les
 dernières vues avant les Phases 9-10 (PWA/sync, QA complète).
+
+## Phase 8 — 13e passe (2026-12-28) : accès, support et messagerie
+
+- `TeamAccessTab.tsx` 272 l. → 169 l. (quotas, création/révocation
+  d'invitations et édition rôle/statut inchangés ; la révocation,
+  inline dans le JSX, est remontée en handler) +
+  `StationMembersList` (74), `PendingInvitationsList` (59),
+  `InviteCodeModal` (65).
+- `WebmasterSupportTab.tsx` 271 l. → 132 l. (abonnements temps réel,
+  marquage lu admin et réponses inchangés) + `SupportThreadsList`
+  (74), `SupportThreadConversation` (126).
+- `MessagesView.tsx` 264 l. → 183 l. (canaux interne/support,
+  auto-bascule selon permission et envois inchangés) +
+  `ChatChannelHeader` (51), `ChatMessageBubble` (51, helper
+  `RoleBadgeText` déplacé avec la bulle), `ChatComposer` (44).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 6 → 3.
+
+**Reste de la Phase 8** : CashRegisterView (256), BaysSettingsTab
+(245), StationDataContext (236) — la passe suivante solde le seuil.
+
+**Prochaine étape :** caisse, paramètres des baies et fin du contexte
+station, puis clôture de la Phase 8 avant les Phases 9-10.
