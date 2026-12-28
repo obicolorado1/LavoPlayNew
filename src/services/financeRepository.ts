@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../lib/firebase';
 import { clampInt, clampStr, formatReceiptNumber } from '../lib/format';
+import { paymentStatusAfter, validatePaymentAmount } from '../lib/paymentMath';
 import type { CashSession, Payment, PaymentMethod, PaymentStatus } from '../types/domain';
 
 export interface CashSessionBreakdown {
@@ -192,12 +193,19 @@ export async function recordPaymentAtomic(
       const order = orderSnap.data();
       const totalXof = Number(order.totalXof ?? 0);
       const alreadyPaid = Number(order.amountPaidXof ?? 0);
+      // Garde-fous caisse (Phase 7) : plafond = reste dû, jamais sur annulée.
+      const paymentError = validatePaymentAmount({
+        orderStatus: String(order.status ?? ''),
+        totalXof,
+        amountPaidXof: alreadyPaid,
+        amountXof: amount,
+      });
+      if (paymentError) throw new Error(paymentError);
       const newPaid = alreadyPaid + amount;
       const receiptSeq = Number(stationSnap.data().nextReceiptSequence ?? 1);
       const receiptNumber = formatReceiptNumber(receiptSeq);
 
-      const paymentStatus: PaymentStatus =
-        newPaid >= totalXof ? 'PAID' : newPaid > 0 ? 'PARTIAL' : 'UNPAID';
+      const paymentStatus: PaymentStatus = paymentStatusAfter(totalXof, alreadyPaid, amount);
 
       let sessionSnap = null;
       if (input.cashSessionId) {

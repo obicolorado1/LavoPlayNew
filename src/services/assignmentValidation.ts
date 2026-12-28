@@ -8,6 +8,12 @@ import {
 export interface AssignmentCompatibilityResult {
   ok: boolean;
   errors: string[];
+  /**
+   * Sous-ensemble des erreurs qu'une dérogation motivée (§8.5) peut
+   * outrepasser : incompatibilités de baie, de prestation et de
+   * compétences. Les bornes de taille d'équipe restent bloquantes.
+   */
+  overridableErrors: string[];
 }
 
 /**
@@ -26,7 +32,10 @@ export interface AssignmentCompatibilityResult {
  * 2. Couverture complète des compétences requises par l'équipe.
  * 3. Taille d'équipe entre le min et le max exigés par les prestations.
  *
- * La disponibilité/capacité des laveurs et le statut AVAILABLE de la baie
+ * Une dérogation exceptionnelle (§8.5) peut outrepasser les seules
+ * erreurs `overridableErrors` (motif ≥ 8 caractères, tracé dans
+ * l'affectation) ; disponibilité, capacité et bornes d'équipe restent
+ * bloquantes. La disponibilité/capacité des laveurs et le statut AVAILABLE de la baie
  * sont revérifiés séparément dans les transactions (messages adaptés au
  * contexte assign/réassign). La baie reçue doit représenter la candidate
  * à tester : en réaffectation sur la même baie, l'appelant la présente
@@ -40,10 +49,13 @@ export function validateAssignmentCompatibility(input: {
 }): AssignmentCompatibilityResult {
   const { order, bay, workers, vehicleCategories } = input;
   const errors: string[] = [];
+  const overridableErrors: string[] = [];
 
   const bayCheck = isBayCompatibleWithOrder(bay, order, vehicleCategories);
   if (!bayCheck.ok) {
-    errors.push(bayCheck.reason ?? 'Baie incompatible avec ce véhicule.');
+    const bayError = bayCheck.reason ?? 'Baie incompatible avec ce véhicule.';
+    errors.push(bayError);
+    overridableErrors.push(bayError);
   }
 
   // Compatibilité prestation ↔ catégorie de véhicule, revérifiée sur le
@@ -58,9 +70,9 @@ export function validateAssignmentCompatibility(input: {
       !reportedIncompatible.has(snap.serviceId)
     ) {
       reportedIncompatible.add(snap.serviceId);
-      errors.push(
-        `Prestation « ${snap.serviceName} » incompatible avec la catégorie ${order.vehicleCategoryName || order.vehicleCategoryId}.`,
-      );
+      const serviceError = `Prestation « ${snap.serviceName} » incompatible avec la catégorie ${order.vehicleCategoryName || order.vehicleCategoryId}.`;
+      errors.push(serviceError);
+      overridableErrors.push(serviceError);
     }
   }
 
@@ -77,10 +89,11 @@ export function validateAssignmentCompatibility(input: {
     );
   }
   if (!workerCoversSkills(workers, requiredServiceIds)) {
-    errors.push(
-      'Les laveurs sélectionnés ne couvrent pas toutes les compétences requises par les prestations commandées.',
-    );
+    const skillsError =
+      'Les laveurs sélectionnés ne couvrent pas toutes les compétences requises par les prestations commandées.';
+    errors.push(skillsError);
+    overridableErrors.push(skillsError);
   }
 
-  return { ok: errors.length === 0, errors };
+  return { ok: errors.length === 0, errors, overridableErrors };
 }

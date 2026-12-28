@@ -58,7 +58,8 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  // Message métier lisible pour les toasts ; le détail JSON reste en console.
+  throw new Error(errInfo.error);
 }
 
 let connectionChecked = false;

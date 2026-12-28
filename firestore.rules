@@ -548,7 +548,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'washOrderId', 'ticketNumber', 'bayId', 'bayName', 'workerIds', 'workerNames',
-          'allocationMode', 'status', 'reason', 'assignedBy', 'assignedAtMs',
+          'allocationMode', 'status', 'reason', 'overrideReason', 'assignedBy', 'assignedAtMs',
           'startedAtMs', 'releasedAtMs', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.washOrderId)
@@ -560,6 +560,7 @@ service cloud.firestore {
         && data.allocationMode in ['ASSISTED', 'AUTO', 'MANUAL']
         && data.status in ['ACTIVE', 'COMPLETED', 'RELEASED', 'REASSIGNED']
         && isOptStr(data, 'reason', 240)
+        && isOptStr(data, 'overrideReason', 240)
         && isValidId(data.assignedBy)
         && data.assignedAtMs is int && data.assignedAtMs > 0
         && isOptInt(data, 'startedAtMs', 0, 9999999999999)

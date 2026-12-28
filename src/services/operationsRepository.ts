@@ -241,6 +241,8 @@ export interface AssignResourcesInput {
   workerIds: string[];
   allocationMode: AllocationMode;
   reason?: string;
+  /** Dérogation §8.5 : motif obligatoire (≥ 8 car.) pour forcer une incompatibilité dérogable. */
+  overrideReason?: string;
   userId: string;
   userName: string;
 }
@@ -321,7 +323,12 @@ export async function assignOrderResourcesAtomic(input: AssignResourcesInput): P
         workers: workerSnaps.map((s) => ({ id: s.id, ...s.data() })) as Employee[],
         vehicleCategories,
       });
-      if (!compatibility.ok) {
+      const overrideReason = clampStr(input.overrideReason, 240);
+      const usesOverride =
+        overrideReason.length >= 8 &&
+        compatibility.overridableErrors.length > 0 &&
+        compatibility.errors.length === compatibility.overridableErrors.length;
+      if (!compatibility.ok && !usesOverride) {
         throw new Error(`Affectation refusée : ${compatibility.errors.join(' ')}`);
       }
 
@@ -356,6 +363,7 @@ export async function assignOrderResourcesAtomic(input: AssignResourcesInput): P
         allocationMode: input.allocationMode,
         status: 'ACTIVE',
         reason: clampStr(input.reason, 240),
+        ...(usesOverride ? { overrideReason } : {}),
         assignedBy: input.userId,
         assignedAtMs: nowMs,
         startedAtMs: 0,
@@ -379,7 +387,10 @@ export async function assignOrderResourcesAtomic(input: AssignResourcesInput): P
         eventType: 'RESOURCES_ASSIGNED',
         previousStatus: 'QUEUED',
         newStatus: 'ASSIGNED',
-        description: `Affecté à ${bay.name} · Équipe : ${workerNames.join(', ')} (${input.allocationMode})`,
+        description: clampStr(
+          `Affecté à ${bay.name} · Équipe : ${workerNames.join(', ')} (${input.allocationMode})${usesOverride ? ` · Dérogation : ${overrideReason}` : ''}`,
+          320,
+        ),
         performedBy: input.userId,
         performedByName: clampStr(input.userName, 100),
         createdAt: serverTimestamp(),
@@ -442,7 +453,9 @@ export async function transitionWashOrderAtomic(params: {
       if (params.targetStatus === 'IN_PROGRESS') {
         const startedAtMs = order.startedAtMs && order.startedAtMs > 0 ? order.startedAtMs : nowMs;
         orderPatch.startedAtMs = startedAtMs;
-        if (params.note) orderPatch.qualityNote = clampStr(params.note, 300);
+        // La note de démarrage n'écrit pas qualityNote (réservé au contrôle
+        // qualité ; les règles WASHER n'autorisent pas ce champ au démarrage).
+        // Elle reste consignée dans l'événement de transition ci-dessous.
 
         if (baySnap?.exists()) {
           tx.update(baySnap.ref, {
@@ -768,7 +781,12 @@ export async function reassignOrderResourcesAtomic(input: AssignResourcesInput):
         workers: finalWorkers,
         vehicleCategories,
       });
-      if (!compatibility.ok) {
+      const overrideReason = clampStr(input.overrideReason, 240);
+      const usesOverride =
+        overrideReason.length >= 8 &&
+        compatibility.overridableErrors.length > 0 &&
+        compatibility.errors.length === compatibility.overridableErrors.length;
+      if (!compatibility.ok && !usesOverride) {
         throw new Error(`Réaffectation refusée : ${compatibility.errors.join(' ')}`);
       }
 
@@ -846,6 +864,7 @@ export async function reassignOrderResourcesAtomic(input: AssignResourcesInput):
         allocationMode: input.allocationMode,
         status: 'ACTIVE',
         reason: clampStr(input.reason || 'Réaffectation', 240),
+        ...(usesOverride ? { overrideReason } : {}),
         assignedBy: input.userId,
         assignedAtMs: nowMs,
         startedAtMs: order.status === 'IN_PROGRESS' ? order.startedAtMs || nowMs : 0,
@@ -868,7 +887,7 @@ export async function reassignOrderResourcesAtomic(input: AssignResourcesInput):
         previousStatus: order.status,
         newStatus: order.status,
         description: clampStr(
-          `Réaffecté vers ${newBay.name} · Équipe : ${workerNames.join(', ')}${input.reason ? ` (${input.reason})` : ''}`,
+          `Réaffecté vers ${newBay.name} · Équipe : ${workerNames.join(', ')}${input.reason ? ` (${input.reason})` : ''}${usesOverride ? ` · Dérogation : ${overrideReason}` : ''}`,
           320,
         ),
         performedBy: input.userId,

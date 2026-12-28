@@ -387,6 +387,8 @@ export interface Assignment {
   bayName: string;
   workerIds: string[];
   workerNames: string[];
+  /** Motif de dérogation (§8.5), présent seulement si une incompatibilité a été forcée. */
+  overrideReason?: string;
   allocationMode: AllocationMode;
   status: 'ACTIVE' | 'COMPLETED' | 'RELEASED' | 'REASSIGNED';
   reason?: string;

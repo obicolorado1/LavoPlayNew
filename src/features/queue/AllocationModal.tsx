@@ -20,13 +20,15 @@ interface AllocationModalProps {
 }
 
 export function AllocationModal({ order, onClose, onAssigned }: AllocationModalProps) {
-  const { user, actorDisplayName, activeStationId } = useAuth();
+  const { user, actorDisplayName, activeStationId, role } = useAuth();
   const { bays, employees, vehicleCategories } = useStationData();
   const [mode, setMode] = useState<'assisted' | 'manual'>('assisted');
   const [manualBayId, setManualBayId] = useState('');
   const [manualWorkerIds, setManualWorkerIds] = useState<string[]>([]);
   const [submittingKey, setSubmittingKey] = useState('');
   const [error, setError] = useState('');
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReasonInput, setOverrideReasonInput] = useState('');
 
   const isReassign = order?.status === 'ASSIGNED' || order?.status === 'IN_PROGRESS';
 
@@ -71,11 +73,19 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
       )
     : { ok: false, reason: 'Sélectionnez une baie.' };
   const manualSkillsOk = workerCoversSkills(manualWorkers, analysis.requiredServiceIds);
+  // Dérogation (§8.5) : réservée OWNER/MANAGER, motif ≥ 8 car. enregistré
+  // dans l'affectation. Disponibilité, capacité et bornes d'équipe restent bloquantes.
+  const canOverride = role === 'OWNER' || role === 'MANAGER';
+  const manualBlocked =
+    (manualBay ? !manualBayCheck.ok : false) || (manualWorkers.length > 0 && !manualSkillsOk);
+  const overrideActive =
+    canOverride && overrideEnabled && overrideReasonInput.trim().length >= 8;
   const canConfirmManual =
-    manualBayCheck.ok &&
     manualWorkers.length >= analysis.minTeamSize &&
     manualWorkers.length <= analysis.maxTeamSize &&
-    manualSkillsOk;
+    (manualBlocked
+      ? overrideActive && !!manualBay
+      : manualBayCheck.ok && manualSkillsOk);
 
   const handleAssign = async (
     bayId: string,
@@ -95,6 +105,8 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
         workerIds,
         allocationMode,
         reason,
+        overrideReason:
+          allocationMode === 'MANUAL' && overrideActive ? overrideReasonInput.trim() : undefined,
         userId: user.uid,
         userName: actorDisplayName,
       };
@@ -107,6 +119,8 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
       }
       setManualBayId('');
       setManualWorkerIds([]);
+      setOverrideEnabled(false);
+      setOverrideReasonInput('');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Conflit lors de l’affectation.');
@@ -240,10 +254,10 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
                     <button
                       key={b.id}
                       type="button"
-                      disabled={!check.ok}
+                      disabled={!check.ok && !(canOverride && b.isActive && b.status === 'AVAILABLE')}
                       onClick={() => setManualBayId(b.id)}
                       className={`p-3 rounded-xl border text-left transition-colors ${
-                        !check.ok
+                        !check.ok && !(canOverride && b.isActive && b.status === 'AVAILABLE')
                           ? 'opacity-45 cursor-not-allowed border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#090D14]'
                           : selected
                             ? 'border-sky-500 bg-sky-500/10 cursor-pointer'
@@ -311,6 +325,41 @@ export function AllocationModal({ order, onClose, onAssigned }: AllocationModalP
               <p className="text-xs text-rose-500 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>L’équipe choisie ne couvre pas toutes les compétences requises.</span>
+              </p>
+            )}
+
+            {canOverride && manualBlocked && (
+              <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={overrideEnabled}
+                    onChange={(e) => setOverrideEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-amber-600"
+                  />
+                  <span>Forcer malgré les incompatibilités (dérogation responsable)</span>
+                </label>
+                {overrideEnabled && (
+                  <>
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300/90">
+                      La baie, la prestation ou les compétences ne sont pas toutes compatibles.
+                      La dérogation et son motif seront enregistrés dans l’affectation et
+                      l’historique.
+                    </p>
+                    <textarea
+                      value={overrideReasonInput}
+                      onChange={(e) => setOverrideReasonInput(e.target.value)}
+                      placeholder="Motif de la dérogation (8 caractères minimum)…"
+                      rows={2}
+                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#090D14] border border-amber-500/40 text-sm"
+                    />
+                  </>
+                )}
+              </div>
+            )}
+            {!canOverride && manualBlocked && (
+              <p className="text-xs text-rose-500">
+                Seul un propriétaire ou un responsable peut déroger aux incompatibilités.
               </p>
             )}
 

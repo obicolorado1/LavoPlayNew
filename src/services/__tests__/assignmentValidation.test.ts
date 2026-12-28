@@ -91,6 +91,43 @@ describe('validation transactionnelle d’affectation (A1 / Phase 5)', () => {
     expect(result.errors.join(' ')).toMatch(/incompatible avec la catégorie/);
   });
 
+  it('classe les compétences manquantes comme dérogables (§8.5)', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay(),
+      workers: [makeEmployee({ skillServiceIds: ['srv-autre'] })],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.overridableErrors.length).toBeGreaterThan(0);
+    expect(result.errors.length).toBe(result.overridableErrors.length);
+  });
+
+  it('classe une baie incompatible comme dérogable', () => {
+    const result = validateAssignmentCompatibility({
+      order: makeOrder(),
+      bay: makeBay({ vehicleSizeLimit: 'S' }),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.overridableErrors.join(' ')).toMatch(/Gabarit/);
+  });
+
+  it('classe la taille d’équipe hors bornes comme bloquante (non dérogable)', () => {
+    const order = makeOrder({
+      servicesSnapshot: [makeSnapshot({ requiredTeamSizeMin: 2, requiredTeamSizeMax: 3 })],
+    });
+    const result = validateAssignmentCompatibility({
+      order,
+      bay: makeBay(),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.overridableErrors).toHaveLength(0);
+    expect(result.errors.join(' ')).toMatch(/Équipe trop petite/);
+  });
+
   it('préserve la sémantique historique : listes de compatibilité vides = aucune restriction', () => {
     const result = validateAssignmentCompatibility({
       order: makeOrder(),

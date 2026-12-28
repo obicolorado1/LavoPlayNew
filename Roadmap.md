@@ -2330,9 +2330,9 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 2 | Personnalisation de la station | ✅ Terminée | 2026-12-28 — logo, réorganisation par boutons, compatibilité appliquée bout-en-bout ; 38 tests ✅ |
 | 3 | Baies et équipe | ✅ Terminée* | 2026-12-28 — photo laveur, carte de baie §5.2 complète ; *différés documentés ci-dessous |
 | 4 | File d'attente intelligente | 🔶 En cours | 2026-12-28 — réordonnancement historisé (A5) ; reste : rejeu concurrence sur émulateur (Phase 5) |
-| 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis corrigés et testés (moteur pur) le 2026-12-28 ; reste : rejeu sur émulateur (concurrence) |
-| 6 | Workflow de lavage | ⬜ À faire (socle existant à durcir) | §9 |
-| 7 | Caisse et tableau de bord | ⬜ À faire (socle existant à durcir) | §13.8, §13.1 |
+| 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
+| 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
+| 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
 | 8 | Design system et UI/UX | ⬜ À faire (découpage des fichiers > 230 lignes inclus) | §14 |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
@@ -2506,3 +2506,60 @@ Audit des écarts (§5/§6) avant modélisation — seuls les manques réels ont
 déjà revérifiée en transaction ; dérogation motivée §8.5 à arbitrer),
 Phase 6 (workflow : assertions déjà posées au démarrage), puis Phase 7
 (caisse : plafonnement du versement au reste dû en transaction).
+
+## Phases 5 à 7 — Moteur d'affectation, workflow, caisse (2026-12-28)
+
+### Phase 5 — Dérogation motivée (§8.5)
+- Le validateur classe désormais ses erreurs : **dérogables** (baie
+  incompatible, prestation incompatible, compétences non couvertes) vs
+  **bloquantes** (taille d'équipe hors bornes ; disponibilité/capacité et
+  statut AVAILABLE l'étaient déjà côté transaction).
+- `AllocationModal` (sélection manuelle) : un OWNER/MANAGER peut cocher
+  « Forcer malgré les incompatibilités » et saisir un motif (≥ 8 car.) —
+  les baies actives+libres restent sélectionnables pour dérogation, les
+  laveurs indisponibles restent bloqués. Les autres rôles voient le refus motivé.
+- Transactions `assign/reassign` : la dérogation n'est honorée que si
+  **toutes** les erreurs sont dérogables ; elle est alors enregistrée dans
+  l'affectation (`Assignment.overrideReason`, domaine/règles/blueprint —
+  déploiement de règles en attente, cf. Phase 2) et dans l'événement
+  d'historique. Sans motif valide, refus inchangé.
+- Tests : classement dérogable/bloquant du validateur (3 cas ajoutés).
+- **Reste Phase 5** : rejeu concurrence §17 sur émulateur Firestore
+  (Java ≥ 21 toujours absent de l'environnement) — les 10 cas obligatoires
+  sont couverts en logique pure, pas encore en transactions réelles.
+
+### Phase 6 — Workflow (§9)
+- **Bug réel corrigé** : le démarrage (`ASSIGNED → IN_PROGRESS`) écrivait
+  `qualityNote`, champ que les règles refusent au rôle WASHER
+  (`affectedKeys` WASHER = status/startedAtMs/qualityCheckAtMs/durée/notes)
+  — un laveur membre ne pouvait donc pas démarrer un lavage. La note de
+  démarrage reste consignée dans l'événement, `qualityNote` est réservée
+  au contrôle qualité.
+- Le reste du workflow était déjà conforme et testé (machine à états,
+  assertions de démarrage Phase 1, reprise qualité historisée, libération
+  des ressources dès `READY_FOR_PICKUP`, paiement indépendant du statut).
+
+### Phase 7 — Caisse (§13.8)
+- Nouveau module pur `src/lib/paymentMath.ts` (`remainingDueXof`,
+  `paymentStatusAfter`, `validatePaymentAmount`), utilisé par
+  `recordPaymentAtomic` : **refus transactionnel** si le montant dépasse le
+  reste dû, si la commande est annulée, ou si le montant ≤ 0 (l'UI avait
+  déjà `max = reste dû` — défense en profondeur côté données).
+- Messages d'erreur lisibles : `handleFirestoreError` ne jette plus le JSON
+  brut dans les toasts (détail conservé en console) ; `ErrorBoundary`
+  reconnaît toujours le cas quota sur message plein.
+- Tests : `paymentMath.test.ts` (6 cas). Sessions, reçus numérotés en
+  transaction et rupture journalière existaient déjà.
+
+**Totaux de la passe** : 48/48 tests ✅ (`tsc` ✅, build ✅) —
+9 nouveaux cas (3 validateur + 6 paiement).
+**Fichiers** : `paymentMath.ts` (+test), `assignmentValidation.ts`,
+`operationsRepository.ts`, `financeRepository.ts`, `AllocationModal.tsx`,
+`types/domain.ts`, `firestore.rules`, `firebase-blueprint.json`,
+`lib/firebase.ts`, `ErrorBoundary.tsx`, tests validateur.
+**Migrations** : aucune ; `overrideReason` rejoint le déploiement de
+`firestore.rules` en attente (logo, photos, dérogation).
+
+**Prochaine étape :** Phase 8 (découpage des 34 fichiers > 230 lignes,
+code-splitting, allègement PWA/duplication) puis Phases 9-10 (PWA/sync,
+QA complète dont émulateur si Java disponible).
