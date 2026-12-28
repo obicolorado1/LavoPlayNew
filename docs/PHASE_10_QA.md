@@ -157,8 +157,16 @@ permet de vérifier les documents créés). Points d'attention :
   coalescences) et les deux flags sont désormais **activés** dans
   `tsconfig.json` — lint vert, tests 58/58, build OK. Aucun
   changement de comportement.
-- **A6 (P1)** — modèle : `vehicleId` toujours `''`, pas de compétences
-  fines / quarts / équipements de baie structurés (choix assumé Phase 3).
+- **A6 (P1)** — 🔶 **Partiellement résolu le 2026-12-28 (passes 1–2)** :
+  registre de véhicules branché de bout en bout — lecture par client
+  (`listVehiclesByCustomer`), sélecteur dans l'assistant (remplissage
+  automatique catégorie/marque/modèle/plaque, lien annulé dès édition
+  manuelle), `vehicleId` persisté sur les commandes en ligne **et**
+  les brouillons hors ligne (contrôle d'existence en transaction),
+  gestion (ajout/édition) depuis la fiche client. Reste non modélisé,
+  choix assumés : compétences fines des laveurs, quarts de travail,
+  équipements de baie structurés (§19), compteur de visites par
+  véhicule (les règles `vehicles` n'autorisent pas cet incrément).
 - **Action externe toujours requise** :
   `firebase deploy --only firestore:rules` (sinon les écritures
   `logoUrl` / `photoUrl` / `overrideReason` échouent en production avec

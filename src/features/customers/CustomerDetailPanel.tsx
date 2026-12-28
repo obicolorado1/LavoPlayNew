@@ -1,15 +1,28 @@
 import { formatDateTime, formatXof } from '../../lib/format';
 import { ORDER_STATUS_META } from '../../services/washWorkflowService';
-import type { Customer, WashOrder } from '../../types/domain';
+import type { Customer, VehicleCategory, WashOrder } from '../../types/domain';
+import { CustomerVehiclesSection } from './CustomerVehiclesSection';
 
 interface CustomerDetailPanelProps {
   customer: Customer | null;
   orders: WashOrder[];
   onOpenOrder: (orderId: string) => void;
+  stationId: string | null;
+  vehicleCategories: VehicleCategory[];
+  canManageVehicles: boolean;
+  onToast: (msg: string) => void;
 }
 
 /** Fiche du client sélectionné et historique de ses lavages. */
-export function CustomerDetailPanel({ customer, orders, onOpenOrder }: CustomerDetailPanelProps) {
+export function CustomerDetailPanel({
+  customer,
+  orders,
+  onOpenOrder,
+  stationId,
+  vehicleCategories,
+  canManageVehicles,
+  onToast,
+}: CustomerDetailPanelProps) {
   return (
     <div className="lg:col-span-5 p-5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 h-fit">
       {customer ? (
@@ -27,6 +40,14 @@ export function CustomerDetailPanel({ customer, orders, onOpenOrder }: CustomerD
               </p>
             )}
           </div>
+
+          <CustomerVehiclesSection
+            stationId={stationId}
+            customerId={customer.id}
+            vehicleCategories={vehicleCategories}
+            canManage={canManageVehicles}
+            onToast={onToast}
+          />
 
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
             <p className="text-xs font-semibold text-slate-500 mb-2">

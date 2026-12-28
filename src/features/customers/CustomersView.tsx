@@ -19,8 +19,8 @@ interface CustomersViewProps {
  * CustomersList, CustomerDetailPanel et CustomerEditorModal (Phase 8).
  */
 export function CustomersView({ onOpenOrder, onToast }: CustomersViewProps) {
-  const { activeStationId } = useAuth();
-  const { customers, washOrders } = useStationData();
+  const { activeStationId, role } = useAuth();
+  const { customers, washOrders, vehicleCategories } = useStationData();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Customer | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -134,6 +134,10 @@ export function CustomersView({ onOpenOrder, onToast }: CustomersViewProps) {
           customer={selectedCustomer}
           orders={customerOrders}
           onOpenOrder={onOpenOrder}
+          stationId={activeStationId}
+          vehicleCategories={vehicleCategories}
+          canManageVehicles={role !== 'WASHER'}
+          onToast={onToast}
         />
       </div>
 

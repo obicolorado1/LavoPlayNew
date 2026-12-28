@@ -3025,6 +3025,21 @@ types d'entrée dont les implémentations traitent déjà l'absence,
 gardes aux accès indexés, aucun changement de comportement.
 Lint ✅ / tests 58/58 ✅ / build ✅.
 
+**A6 — registre de véhicules (2026-12-28, 2 passes)** : le modèle
+existait (`Vehicle`, collection `vehicles`, règles) mais n'était ni
+lu ni relié aux commandes (`vehicleId` toujours vide). Passe 1 :
+`listVehiclesByCustomer`, `vehicleId` dans les entrées de création
+(transaction vérifie l'existence du véhicule **avant** les écritures),
+brouillons hors ligne inclus, sélecteur de véhicule dans l'assistant
+(rôle « client existant ») qui remplit catégorie/marque/modèle/plaque
+et annule le lien dès édition manuelle ; hook dédié
+`useWizardVehicles`. Passe 2 : section « Véhicules enregistrés » dans
+la fiche client — liste, ajout, édition (lecture seule pour le
+laveur, conformément aux règles ; pas de suppression, les règles ne
+l'autorisent pas). Tests **61/61** (+3 `vehicleDisplayLabel`) ;
+lint/build ✅ précache 60 entrées. Non modélisé (assumé) : visites
+par véhicule, compétences fines, quarts, équipements de baie (§19).
+
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,
 et `firebase deploy --only firestore:rules` pour les écritures
