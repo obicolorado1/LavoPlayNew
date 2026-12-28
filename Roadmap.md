@@ -2333,7 +2333,7 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
-| 8 | Design system et UI/UX | 🔶 En cours (7 passes) | 2026-12-28 — + file d'attente et allocation découpées ; reste 17 fichiers > 230 l. (DashboardView en tête) |
+| 8 | Design system et UI/UX | 🔶 En cours (8 passes) | 2026-12-28 — + tableau de bord et console admin découpés ; reste 15 fichiers > 230 l. (ServiceEditorModal en tête) |
 | 9 | PWA et synchronisation | ⬜ À faire (socle existant à durcir) | §15 |
 | 10 | QA et finalisation | ⬜ À faire | §17 |
 
@@ -2785,3 +2785,27 @@ BaysSettingsTab (245), StationDataContext (236).
 
 **Prochaine étape :** dashboard, console admin et éditeur de service,
 puis Phases 9-10 (PWA/sync, QA complète dont émulateur si Java).
+
+## Phase 8 — 8e passe (2026-12-28) : tableau de bord et console admin
+
+- `DashboardView.tsx` 375 l. → 153 l. (calcul des statistiques du jour
+  inchangé) + `DashboardKpiGrid` (51), `LateQueueBanner` (47),
+  `BaysOverviewCard` (77), `TopServicesChart` (59),
+  `TeamActivityCard` (62), `ReadyVehiclesCard` (68).
+- `AdminConsoleView.tsx` 355 l. → 212 l. (chargement, métriques MRR et
+  actions approuver/refuser/plan/prolonger/suspendre inchangés ; les
+  deux dernières, inline dans le JSX, sont remontées en handlers) +
+  `AdminKpis` (47), `PendingRequestsQueue` (62),
+  `TenantStationsTable` (112).
+- Vérification : `tsc` ✅, 48/48 tests ✅, `vite build` ✅.
+  Fichiers > 230 lignes : 17 → 15.
+
+**Reste de la Phase 8** : ServiceEditorModal (349), TeamView (346),
+App.tsx (334), AuthContext (327), StationOnboarding (314), BaysView
+(308), ManagerPinModal (287), DispatchCenterView (274), CustomersView
+(274), TeamAccessTab (272), WebmasterSupportTab (271), MessagesView
+(264), CashRegisterView (256), BaysSettingsTab (245),
+StationDataContext (236).
+
+**Prochaine étape :** éditeur de service et vue équipe, puis App/Auth
+et le reste, avant les Phases 9-10 (PWA/sync, QA complète).
