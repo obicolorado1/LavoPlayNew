@@ -57,7 +57,7 @@ export const AllocationModal = lazy(() =>
   import('../features/queue/AllocationModal').then((m) => ({ default: m.AllocationModal })),
 );
 
-export const WEBMASTER_PATH = '/webmaster';
+const WEBMASTER_PATH = '/webmaster';
 
 export function checkIsWebmasterRoute(): boolean {
   const path = window.location.pathname.replace(/\/+$/, '');

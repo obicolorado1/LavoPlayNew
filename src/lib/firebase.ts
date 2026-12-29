@@ -99,7 +99,3 @@ export function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
-export function isQuotaError(error: unknown): boolean {
-  const msg = error instanceof Error ? error.message : String(error);
-  return msg.toLowerCase().includes('quota exceeded');
-}

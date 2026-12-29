@@ -3179,3 +3179,11 @@ visuel avant/après à l'identique) : maskable 512 de 606 à 7,3 Ko, 512
 de 197 à 10,2 Ko, 192 de 34,5 à 3,3 Ko, apple-touch de 31,1 à 3,0 Ko.
 Précache du service worker : 5615 → 4771 KiB (−15 % au premier
 téléchargement). Lint ✅, 97/97 ✅, build ✅.
+
+**Audit de code mort (2026-12-28)** : balayage des exports sans référence
+externe (23 candidats, dont 18 types conservés — surface d'API à coût
+nul). Supprimés : `isQuotaError` (`lib/firebase.ts`, jamais appelé),
+les variantes Motion inutilisées `springSmooth`, `scaleIn`,
+`buttonPress`, `cardHover` (conservés : `fastEase`, `fadeIn`, `slideUp`,
+`staggerContainer`, réellement consommés) ; `WEBMASTER_PATH` désexporté
+(usage interne seul dans `lazyViews`). Lint ✅, 97/97 ✅, build ✅.
