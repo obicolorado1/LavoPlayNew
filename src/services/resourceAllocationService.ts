@@ -8,6 +8,7 @@ export {
   getWorkerSkillLevel,
   isBayCompatibleWithOrder,
   isWorkerAvailable,
+  isWorkerOnShift,
   workerCoversSkills,
   workerMeetsSkillLevels,
   type AllocationSuggestion,

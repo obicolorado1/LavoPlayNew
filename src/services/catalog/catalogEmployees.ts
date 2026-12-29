@@ -1,14 +1,18 @@
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../../lib/firebase';
 import { clampInt, clampStr, getDayKey } from '../../lib/format';
-import { type Employee, type EmployeeStatus } from '../../types/domain';
+import { type Employee, type EmployeeSchedule, type EmployeeStatus } from '../../types/domain';
 
 export async function saveEmployee(
   stationId: string,
   input: Pick<
     Employee,
-    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'skillLevels' | 'maxConcurrentAssignments' | 'isActive'
-  > & { id?: string | undefined; status?: EmployeeStatus | undefined },
+    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'skillLevels' | 'schedule' | 'maxConcurrentAssignments' | 'isActive'
+  > & {
+    id?: string | undefined;
+    status?: EmployeeStatus | undefined;
+    schedule?: EmployeeSchedule | undefined;
+  },
 ): Promise<string> {
   const id = input.id || makeId('emp');
   const ref = doc(db, 'stations', stationId, 'employees', id);
@@ -21,6 +25,18 @@ export async function saveEmployee(
   for (const sid of input.skillServiceIds.slice(0, 25)) {
     safeLevels[sid] = clampInt(input.skillLevels?.[sid], 1, 3);
   }
+  const sanitizeSchedule = (s: EmployeeSchedule): EmployeeSchedule => ({
+    workDays: [...new Set((s.workDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort(
+      (a, b) => a - b,
+    ),
+    startHour: clampInt(s.startHour ?? 0, 0, 23),
+    endHour: clampInt(s.endHour ?? 24, 1, 24),
+  });
+  const scheduleField = input.schedule
+    ? sanitizeSchedule(input.schedule)
+    : input.id
+      ? deleteField()
+      : undefined;
   try {
     if (input.id) {
       await updateDoc(ref, {
@@ -32,6 +48,7 @@ export async function saveEmployee(
         skillLevels: safeLevels,
         maxConcurrentAssignments: clampInt(input.maxConcurrentAssignments, 1, 5),
         isActive: input.isActive,
+        ...(scheduleField !== undefined ? { schedule: scheduleField } : {}),
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -48,6 +65,7 @@ export async function saveEmployee(
         completedTodayCount: 0,
         lastCompletedDayKey: getDayKey(),
         isActive: input.isActive,
+        ...(scheduleField !== undefined ? { schedule: scheduleField } : {}),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

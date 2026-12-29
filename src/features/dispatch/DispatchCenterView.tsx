@@ -112,7 +112,7 @@ export function DispatchCenterView({ onToast }: DispatchCenterViewProps) {
   };
 
   const freeBaysCount = bays.filter((b) => b.isActive && b.status === 'AVAILABLE').length;
-  const freeWorkersCount = employees.filter(isWorkerAvailable).length;
+  const freeWorkersCount = employees.filter((w) => isWorkerAvailable(w)).length;
 
   return (
     <div className="space-y-5">

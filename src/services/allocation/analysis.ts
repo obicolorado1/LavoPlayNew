@@ -24,9 +24,10 @@ export function analyzeOrderAllocation(
     (b) => isBayCompatibleWithOrder(b, order, vehicleCategories).ok,
   );
 
-  const todayKey = getDayKey();
+  const nowMs = Date.now();
+  const todayKey = getDayKey(nowMs);
   const availableWorkers = employees
-    .filter(isWorkerAvailable)
+    .filter((w) => isWorkerAvailable(w, nowMs))
     .sort((a, b) => {
       if (a.currentAssignmentCount !== b.currentAssignmentCount) {
         return a.currentAssignmentCount - b.currentAssignmentCount;
@@ -45,11 +46,7 @@ export function analyzeOrderAllocation(
   if (compatibleBays.length === 0) {
     const equipmentBlocked =
       requiredEquipmentIds.length > 0 &&
-      bays.some((b) =>
-        (isBayCompatibleWithOrder(b, order, vehicleCategories).reason || '').startsWith(
-          'Équipement requis manquant',
-        ),
-      );
+      bays.some((b) => (isBayCompatibleWithOrder(b, order, vehicleCategories).reason || '').startsWith('Équipement requis manquant'));
     return {
       orderId: order.id,
       compatibleBays: [],

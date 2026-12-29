@@ -77,6 +77,15 @@ export interface Bay {
   estimatedDurationMinutes?: number;
 }
 
+export interface EmployeeSchedule {
+  /** Jours travaillés : 0 = dimanche … 6 = samedi (Date.getDay()). Vide/absent = tous les jours. */
+  workDays?: number[];
+  /** Début du quart en heure locale (0-23). */
+  startHour?: number;
+  /** Fin du quart en heure locale (1-24) ; ≤ startHour = quart de nuit traversant minuit. */
+  endHour?: number;
+}
+
 export interface Employee {
   id: string;
   firstName: string;
@@ -88,6 +97,8 @@ export interface Employee {
   skillServiceIds: string[];
   /** Niveau par prestation (§19) : 1 confirmé, 2 expérimenté, 3 expert. Absent pour un service maîtrisé = 1. */
   skillLevels?: Record<string, number>;
+  /** Quart de travail (§19) ; absent = toujours disponible. */
+  schedule?: EmployeeSchedule;
   maxConcurrentAssignments: number;
   currentAssignmentCount: number;
   completedTodayCount?: number;

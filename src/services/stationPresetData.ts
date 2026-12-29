@@ -182,6 +182,7 @@ export const PRESET_EMPLOYEES = [
     phone: '+225 05 44 12 89 10',
     skillServiceIds: ['srv-int-aspi', 'srv-complet', 'srv-sieges'],
     skillLevels: { 'srv-sieges': 2 },
+    schedule: { workDays: [1, 2, 3, 4, 5], startHour: 8, endHour: 17 },
   },
   {
     id: 'emp-yao',
@@ -197,6 +198,7 @@ export const PRESET_EMPLOYEES = [
     phone: '+225 07 89 65 43 21',
     skillServiceIds: ['srv-sieges', 'srv-moteur', 'srv-complet', 'srv-int-aspi'],
     skillLevels: { 'srv-sieges': 3, 'srv-moteur': 2 },
+    schedule: { workDays: [1, 2, 3, 4, 5, 6], startHour: 9, endHour: 18 },
   },
   {
     id: 'emp-aya',

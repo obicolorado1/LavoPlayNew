@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzeOrderAllocation,
+  isWorkerOnShift,
   computeAutoAllocationPlan,
   isWorkerAvailable,
   workerCoversSkills,
@@ -156,5 +157,42 @@ describe('niveaux de maîtrise (§19)', () => {
     const expert = makeEmployee({ id: 'emp-expert', skillLevels: { 'srv-ext': 3 } });
     const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [confirmed, expert], cats);
     expect(analysis.suggestions[0]!.workers[0]!.id).toBe('emp-expert');
+  });
+});
+
+describe('quarts de travail (§19)', () => {
+  const mon10 = new Date(2024, 0, 8, 10).getTime(); // lundi 8 jan. 2024, 10 h
+  const sun10 = new Date(2024, 0, 7, 10).getTime(); // dimanche 7 jan. 2024, 10 h
+
+  it('sans horaire déclaré : toujours en poste', () => {
+    expect(isWorkerOnShift(makeEmployee(), mon10)).toBe(true);
+    expect(isWorkerOnShift(makeEmployee(), sun10)).toBe(true);
+  });
+
+  it('respecte les jours travaillés', () => {
+    const w = makeEmployee({ schedule: { workDays: [1, 2, 3, 4, 5] } });
+    expect(isWorkerOnShift(w, mon10)).toBe(true);
+    expect(isWorkerOnShift(w, sun10)).toBe(false);
+  });
+
+  it('respecte la fenêtre horaire [début, fin)', () => {
+    const w = makeEmployee({ schedule: { startHour: 8, endHour: 17 } });
+    expect(isWorkerOnShift(w, new Date(2024, 0, 8, 7).getTime())).toBe(false);
+    expect(isWorkerOnShift(w, new Date(2024, 0, 8, 8).getTime())).toBe(true);
+    expect(isWorkerOnShift(w, new Date(2024, 0, 8, 17).getTime())).toBe(false);
+  });
+
+  it('gère les quarts de nuit (fin ≤ début)', () => {
+    const w = makeEmployee({ schedule: { startHour: 22, endHour: 6 } });
+    expect(isWorkerOnShift(w, new Date(2024, 0, 8, 23).getTime())).toBe(true);
+    expect(isWorkerOnShift(w, new Date(2024, 0, 9, 3).getTime())).toBe(true);
+    expect(isWorkerOnShift(w, new Date(2024, 0, 8, 12).getTime())).toBe(false);
+  });
+
+  it('l’analyse écarte les laveurs hors quart', () => {
+    const today = new Date().getDay();
+    const offShift = makeEmployee({ schedule: { workDays: [(today + 1) % 7] } });
+    const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [offShift], cats);
+    expect(analysis.suggestions).toHaveLength(0);
   });
 });

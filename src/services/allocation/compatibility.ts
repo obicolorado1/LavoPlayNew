@@ -70,12 +70,37 @@ export function isBayCompatibleWithOrder(
   return { ok: true };
 }
 
-export function isWorkerAvailable(worker: Employee): boolean {
+export function isWorkerAvailable(worker: Employee, nowMs: number = Date.now()): boolean {
   if (!worker.isActive) return false;
   if (worker.status === 'BREAK' || worker.status === 'ABSENT' || worker.status === 'OFFLINE') {
     return false;
   }
-  return worker.currentAssignmentCount < worker.maxConcurrentAssignments;
+  if (worker.currentAssignmentCount >= worker.maxConcurrentAssignments) return false;
+  return isWorkerOnShift(worker, nowMs);
+}
+
+/**
+ * Le laveur est-il en poste à l'instant donné (§19, quarts de travail) ?
+ * Sans horaire déclaré : toujours en poste. Fenêtre [startHour, endHour)
+ * en heure locale du poste de l'opérateur ; endHour ≤ startHour = quart
+ * de nuit traversant minuit.
+ */
+export function isWorkerOnShift(worker: Employee, nowMs: number = Date.now()): boolean {
+  const schedule = worker.schedule;
+  if (!schedule) return true;
+  const date = new Date(nowMs);
+  if (
+    schedule.workDays &&
+    schedule.workDays.length > 0 &&
+    !schedule.workDays.includes(date.getDay())
+  ) {
+    return false;
+  }
+  const startHour = schedule.startHour ?? 0;
+  const endHour = schedule.endHour ?? 24;
+  const hour = date.getHours();
+  if (endHour > startHour) return hour >= startHour && hour < endHour;
+  return hour >= startHour || hour < endHour;
 }
 
 export function workerCoversSkills(workers: Employee[], requiredServiceIds: string[]): boolean {

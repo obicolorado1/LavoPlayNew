@@ -108,6 +108,7 @@ export async function seedStationPreset(stationId: string, alreadySeeded: boolea
         status: 'AVAILABLE',
         skillServiceIds: e.skillServiceIds,
         skillLevels: e.skillLevels ?? {},
+        ...(e.schedule ? { schedule: e.schedule } : {}),
         maxConcurrentAssignments: 1,
         currentAssignmentCount: 0,
         completedTodayCount: 0,

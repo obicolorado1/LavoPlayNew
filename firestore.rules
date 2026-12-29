@@ -427,7 +427,7 @@ service cloud.firestore {
           'isActive', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels',
+          'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels', 'schedule',
           'maxConcurrentAssignments', 'currentAssignmentCount', 'completedTodayCount',
           'lastCompletedDayKey', 'isActive', 'createdAt', 'updatedAt'
         ])
@@ -438,6 +438,7 @@ service cloud.firestore {
         && data.status in ['AVAILABLE', 'BUSY', 'BREAK', 'ABSENT', 'OFFLINE']
         && isStrList(data.skillServiceIds, 25)
         && (!('skillLevels' in data) || (data.skillLevels is map && data.skillLevels.size() <= 25))
+        && (!('schedule' in data) || (data.schedule is map && data.schedule.size() <= 3))
         && data.maxConcurrentAssignments is int && data.maxConcurrentAssignments >= 1 && data.maxConcurrentAssignments <= 5
         && data.currentAssignmentCount is int && data.currentAssignmentCount >= 0 && data.currentAssignmentCount <= 5
         && isOptInt(data, 'completedTodayCount', 0, 500)
@@ -990,7 +991,7 @@ service cloud.firestore {
           && isStationNotSuspended(stationId)
           && (
             (hasRole(stationId, ['OWNER', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly([
-              'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels',
+              'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels', 'schedule',
               'maxConcurrentAssignments', 'currentAssignmentCount', 'completedTodayCount',
               'lastCompletedDayKey', 'isActive', 'updatedAt'
             ])) ||

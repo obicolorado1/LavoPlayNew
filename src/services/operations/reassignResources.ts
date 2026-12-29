@@ -2,6 +2,7 @@ import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../../lib/firebase';
 import { clampStr } from '../../lib/format';
 import { type Bay, type Employee, type WashOrder } from '../../types/domain';
+import { isWorkerOnShift } from '../allocation/compatibility';
 import { validateAssignmentCompatibility } from '../assignmentValidation';
 import type { AssignResourcesInput } from './operationsShared';
 import { readOrderVehicleCategories } from './operationsShared';
@@ -67,6 +68,9 @@ export async function reassignOrderResourcesAtomic(input: AssignResourcesInput):
         const max = Number(wd.maxConcurrentAssignments ?? 1);
         if (!wd.isActive || ['BREAK', 'ABSENT', 'OFFLINE'].includes(wd.status)) {
           throw new Error(`${wd.firstName} n’est plus disponible.`);
+        }
+        if (!staying && !isWorkerOnShift(wd as Employee, Date.now())) {
+          throw new Error(`${wd.firstName} n’est pas en poste sur ce créneau (quarts de travail).`);
         }
         if (!staying && cur >= max) {
           throw new Error(`${wd.firstName} a atteint sa capacité maximale.`);
