@@ -7,7 +7,7 @@ export async function saveEmployee(
   stationId: string,
   input: Pick<
     Employee,
-    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'skillLevels' | 'schedule' | 'maxConcurrentAssignments' | 'isActive'
+    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'skillLevels' | 'maxConcurrentAssignments' | 'isActive'
   > & {
     id?: string | undefined;
     status?: EmployeeStatus | undefined;

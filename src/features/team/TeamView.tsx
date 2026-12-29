@@ -34,6 +34,10 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
   const [maxConcurrent, setMaxConcurrent] = useState(1);
   const [skillIds, setSkillIds] = useState<string[]>([]);
   const [skillLevels, setSkillLevels] = useState<Record<string, number>>({});
+  const [scheduleEnabled, setScheduleEnabled] = useState(false);
+  const [workDays, setWorkDays] = useState<number[]>([]);
+  const [shiftStartHour, setShiftStartHour] = useState(8);
+  const [shiftEndHour, setShiftEndHour] = useState(18);
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
@@ -49,6 +53,10 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setMaxConcurrent(1);
     setSkillIds(services.slice(0, 2).map((s) => s.id));
     setSkillLevels({});
+    setScheduleEnabled(false);
+    setWorkDays([]);
+    setShiftStartHour(8);
+    setShiftEndHour(18);
     setCreating(true);
   };
 
@@ -61,6 +69,10 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setMaxConcurrent(emp.maxConcurrentAssignments);
     setSkillIds(emp.skillServiceIds);
     setSkillLevels({ ...(emp.skillLevels ?? {}) });
+    setScheduleEnabled(!!emp.schedule);
+    setWorkDays(emp.schedule?.workDays ?? []);
+    setShiftStartHour(emp.schedule?.startHour ?? 8);
+    setShiftEndHour(emp.schedule?.endHour ?? 18);
     setCreating(true);
   };
 
@@ -72,6 +84,12 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
 
   const handleSkillLevel = (sid: string, level: number) => {
     setSkillLevels((prev) => ({ ...prev, [sid]: level }));
+  };
+
+  const toggleWorkDay = (day: number) => {
+    setWorkDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b),
+    );
   };
 
   const handleSave = async (e: FormEvent) => {
@@ -87,6 +105,9 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
         photoUrl: photoUrl.trim(),
         skillServiceIds: skillIds,
         skillLevels,
+        schedule: scheduleEnabled
+          ? { workDays, startHour: shiftStartHour, endHour: shiftEndHour }
+          : undefined,
         maxConcurrentAssignments: maxConcurrent,
         isActive: editing ? editing.isActive : true,
       });
@@ -148,6 +169,14 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
             onToggleSkill={toggleSkill}
             skillLevels={skillLevels}
             onSkillLevelChange={handleSkillLevel}
+            scheduleEnabled={scheduleEnabled}
+            onScheduleEnabledChange={setScheduleEnabled}
+            workDays={workDays}
+            onToggleWorkDay={toggleWorkDay}
+            shiftStartHour={shiftStartHour}
+            onShiftStartHourChange={setShiftStartHour}
+            shiftEndHour={shiftEndHour}
+            onShiftEndHourChange={setShiftEndHour}
             saving={saving}
             onClose={() => setCreating(false)}
             onSubmit={(e) => void handleSave(e)}

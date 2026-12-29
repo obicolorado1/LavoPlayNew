@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { ModalSheet } from '../../components/ui/ModalSheet';
+import { EmployeeScheduleFields } from './EmployeeScheduleFields';
 import type { Employee, ServiceItem } from '../../types/domain';
 
 interface EmployeeEditorModalProps {
@@ -21,6 +22,14 @@ interface EmployeeEditorModalProps {
   onToggleSkill: (serviceId: string) => void;
   skillLevels: Record<string, number>;
   onSkillLevelChange: (serviceId: string, level: number) => void;
+  scheduleEnabled: boolean;
+  onScheduleEnabledChange: (enabled: boolean) => void;
+  workDays: number[];
+  onToggleWorkDay: (day: number) => void;
+  shiftStartHour: number;
+  onShiftStartHourChange: (hour: number) => void;
+  shiftEndHour: number;
+  onShiftEndHourChange: (hour: number) => void;
   saving: boolean;
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
@@ -51,6 +60,14 @@ export function EmployeeEditorModal({
   onToggleSkill,
   skillLevels,
   onSkillLevelChange,
+  scheduleEnabled,
+  onScheduleEnabledChange,
+  workDays,
+  onToggleWorkDay,
+  shiftStartHour,
+  onShiftStartHourChange,
+  shiftEndHour,
+  onShiftEndHourChange,
   saving,
   onClose,
   onSubmit,
@@ -124,6 +141,17 @@ export function EmployeeEditorModal({
             />
           )}
         </label>
+
+        <EmployeeScheduleFields
+          enabled={scheduleEnabled}
+          onEnabledChange={onScheduleEnabledChange}
+          workDays={workDays}
+          onToggleWorkDay={onToggleWorkDay}
+          startHour={shiftStartHour}
+          onStartHourChange={onShiftStartHourChange}
+          endHour={shiftEndHour}
+          onEndHourChange={onShiftEndHourChange}
+        />
 
         <div>
           <p className="text-xs font-medium text-slate-500 mb-2">
