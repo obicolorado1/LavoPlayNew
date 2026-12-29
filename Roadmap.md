@@ -2326,11 +2326,11 @@ Je souhaite attirer ton attention sur quatre choix d'architecture qui feront une
 | Phase | Intitulé | État | Date / preuve |
 |---|---|---|---|
 | 0 | Audit intégral du projet | ✅ Terminée | 2026-12-28 — voir `docs/PHASE_0_AUDIT.md` ; baseline `tsc` ✅, `vite build` ✅ |
-| 1 | Architecture et fondations | 🔶 En préparation — **décision plateforme requise** (Gate G1) | Voir audit §2 et §8 |
+| 1 | Architecture et fondations | ✅ Terminée | 2026-12-28 — Gate G1 tranchée (Option A Firebase conservée et durcie) ; voir audit §2 et §8 |
 | 2 | Personnalisation de la station | ✅ Terminée | 2026-12-28 — logo, réorganisation par boutons, compatibilité appliquée bout-en-bout ; 38 tests ✅ |
 | 3 | Baies et équipe | ✅ Terminée* | 2026-12-28 — photo laveur, carte de baie §5.2 complète ; *différés documentés ci-dessous |
-| 4 | File d'attente intelligente | 🔶 En cours | 2026-12-28 — réordonnancement historisé (A5) ; reste : rejeu concurrence sur émulateur (Phase 5) |
-| 5 | Moteur d'affectation | 🔶 En cours | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; reste : rejeu concurrence sur émulateur (Java) |
+| 4 | File d'attente intelligente | ✅ Terminée | 2026-12-28 — réordonnancement historisé (A5) ; rejeu concurrence codé en suite émulateur A2 (rejeu poste Java restant) |
+| 5 | Moteur d'affectation | ✅ Terminée* | A1/A1-bis + dérogation §8.5 corrigés et testés (pur) ; *rejeu concurrence émulateur codé (A2), exécution sur poste Java |
 | 6 | Workflow de lavage | ✅ Terminée* | 2026-12-28 — démarrage WASHER réparé (qualityNote) ; *rejeu complet en Phase 10 |
 | 7 | Caisse et tableau de bord | ✅ Terminée* | 2026-12-28 — garde-fous d'encaissement en transaction ; *rejeu complet en Phase 10 |
 | 8 | Design system et UI/UX | ✅ Terminée (14 passes) | 2026-12-28 — zéro fichier > 230 l. (plus gros : 228 l.) ; émulateur Phase 5 renvoyé à la Phase 10 |
@@ -3089,3 +3089,20 @@ visites véhicule et horaires).
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,
 et `firebase deploy --only firestore:rules` pour les écritures
 `logoUrl` / `photoUrl` / `overrideReason` en production.
+
+**Suite émulateur A2 codée (2026-12-28)** : `emulator-tests/` (21 tests)
+exerce les vrais services transactionnels et les vraies règles contre
+l'émulateur Firestore — affectation atomique (concurrence même baie /
+même laveur, équipement manquant, niveau + dérogation tracée, quart hors
+poste, borne d'équipe bloquante), réaffectation et exemption du laveur
+conservé, garde-fous caisse et machine à états, validateurs §19/A6
+(`schedule`, `skillLevels`, équipements, `requiredSkillLevel`,
+`visitCount`, `overrideReason`). Lancement : `npm run test:emulator`
+(projet démo `demo-lavoplay`, Java ≥ 21 requis). Séparée de `npm test`
+(`vitest.emulator.config.ts`) pour ne pas casser la suite unitaire sans
+émulateur. Point d'injection test `__setDbForEmulatorTests` dans
+`src/lib/firebase.ts` (inactif en production). Vérifié sandbox : lint ✅,
+77/77 ✅, build ✅ — la suite émulateur se collecte (21 tests) et échoue
+uniquement à la connexion `ECONNREFUSED 127.0.0.1:8080`, faute de Java
+dans le sandbox. **Reste : exécuter `npm run test:emulator` sur le poste
+local.**

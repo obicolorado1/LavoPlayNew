@@ -1,10 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export let db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+/**
+ * Rejeu émulateur uniquement (A2) : les tests d'intégration pointent les
+ * services transactionnels vers l'instance Firestore de l'émulateur
+ * (`@firebase/rules-unit-testing`). Jamais appelé par le code applicatif.
+ */
+export function __setDbForEmulatorTests(instance: Firestore): void {
+  db = instance;
+}
 export const auth = getAuth(app);
 
 // Phase 10 (QA) : branchement aux émulateurs locaux (Auth 9099 /
