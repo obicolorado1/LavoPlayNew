@@ -18,7 +18,7 @@ en **XOF entiers**.
   (`onSnapshot`), règles `firestore.rules` (isolation par station)
 - **Hors ligne / PWA** : `vite-plugin-pwa` (manifest, service worker),
   Dexie/IndexedDB (brouillons de lavage avec clé d'idempotence, cache catalogue)
-- **Tests** : Vitest — 85 tests unitaires du moteur métier pur (file,
+- **Tests** : Vitest — 97 tests unitaires du moteur métier pur (file,
   affectation, workflow, prix, caisse, hors-ligne, véhicules) + suite
   émulateur `emulator-tests/` (23 tests transactionnels et de règles,
   exécution sur poste Java ≥ 21)
@@ -54,7 +54,7 @@ connexion s'affichera mais aucune donnée station ne sera chargée.
 | `npm run build` | Build production + génération du service worker PWA |
 | `npm run preview` | Prévisualiser le build |
 | `npm run lint` | Vérification de types (`tsc --noEmit`) |
-| `npm test` | Tests Vitest du moteur métier (85 tests) |
+| `npm test` | Tests Vitest du moteur métier (97 tests) |
 | `npm run test:emulator` | Rejeu émulateur complet — **Java ≥ 21 requis** sur le poste (23 tests ; voir `docs/PHASE_10_QA.md` §3) |
 
 ## Mise en production

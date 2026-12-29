@@ -3159,3 +3159,12 @@ préfixes non sûrs pour l'image, troncature à 500 caractères. Une image
 tombée en erreur est masquée dans les listes (wizard et Paramètres ;
 l'aperçu d'édition reste visible pour signaler l'URL invalide). Tests
 **85/85**, lint/build ✅.
+
+**Couverture des formateurs et du catalogue d'équipements (2026-12-28)** :
+`src/lib/format.test.ts` (9 tests : `formatXof`/`formatShortXof` paliers
+et'arrondis, durées et temps écoulé, numérotation tickets/reçus,
+`clampInt`, `getDayKey`, compteur quotidien qui retombe à 0 au changement
+de jour) et `src/lib/equipments.test.ts` (3 tests : les 8 identifiants
+figés du catalogue — toute renomination casserait les données
+persistées — unicité, libellés, repli de `equipmentLabel`). Tests
+**97/97**, lint/build ✅.
