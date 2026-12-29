@@ -71,7 +71,15 @@ export function WizardStep1({
               >
                 <div className="flex items-center gap-1.5">
                   {cat.imageUrl ? (
-                    <img src={cat.imageUrl} alt="" loading="lazy" className="w-6 h-6 rounded-md object-cover shrink-0" />
+                    <img
+                      src={cat.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-6 h-6 rounded-md object-cover shrink-0"
+                    />
                   ) : cat.icon ? (
                     <span className="text-base leading-none shrink-0">{cat.icon}</span>
                   ) : null}

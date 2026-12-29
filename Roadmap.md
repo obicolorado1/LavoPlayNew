@@ -3149,3 +3149,13 @@ comme tranchée (Option A), compteurs de tests réels (80 unitaires +
 et nouvelle section « Mise en production » (règles Firestore d'abord,
 puis build et hosting). Balayage final : 0 TODO/`console.log` dans `src/`,
 aucune trace de l'émulateur dans le bundle de production.
+
+**Assainisseurs de visuels de catégories en lib pure (§4.2, 2026-12-28)** :
+`sanitizeCategoryIcon` / `sanitizeCategoryImageUrl` extraits de
+`catalogItems` (lié à Firestore) vers `src/lib/categoryVisuals.ts` et
+couverts par 5 tests — troncature de l'icône par points de code sans
+casser emoji ni séquences ZWJ, refus de `data:`/`javascript:` et des
+préfixes non sûrs pour l'image, troncature à 500 caractères. Une image
+tombée en erreur est masquée dans les listes (wizard et Paramètres ;
+l'aperçu d'édition reste visible pour signaler l'URL invalide). Tests
+**85/85**, lint/build ✅.

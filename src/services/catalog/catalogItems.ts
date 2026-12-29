@@ -1,18 +1,8 @@
 import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../../lib/firebase';
+import { sanitizeCategoryIcon, sanitizeCategoryImageUrl } from '../../lib/categoryVisuals';
 import { clampInt, clampStr } from '../../lib/format';
 import { type ServiceItem, type ServicePackage, type VehicleSizeClass, type WashOrderStatus } from '../../types/domain';
-
-/** Icône de catégorie (§4.2) : glyphe court, tronqué par points de code (16 max). */
-function sanitizeCategoryIcon(value: string): string {
-  return [...value.trim()].slice(0, 16).join('');
-}
-
-/** Image de catégorie (§4.2) : URLs http(s) ou chemins locaux uniquement (jamais de data:). */
-function sanitizeCategoryImageUrl(value: string): string {
-  const v = clampStr(value, 500);
-  return v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/') ? v : '';
-}
 
 export async function saveVehicleCategory(
   stationId: string,

@@ -124,7 +124,15 @@ export function VehicleCategoriesSection({ onToast }: { onToast: (msg: string) =
             <div className="flex items-center justify-between gap-2">
               <span className={`flex items-center gap-2 min-w-0 ${c.isActive ? '' : 'line-through opacity-50'}`}>
                 {c.imageUrl ? (
-                  <img src={c.imageUrl} alt="" loading="lazy" className="w-7 h-7 rounded-md object-cover shrink-0" />
+                  <img
+                    src={c.imageUrl}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="w-7 h-7 rounded-md object-cover shrink-0"
+                  />
                 ) : c.icon ? (
                   <span className="text-lg leading-none shrink-0">{c.icon}</span>
                 ) : null}
