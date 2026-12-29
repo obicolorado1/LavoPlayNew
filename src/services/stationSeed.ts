@@ -25,6 +25,7 @@ export async function seedStationPreset(stationId: string, alreadySeeded: boolea
       batch.set(doc(db, 'stations', stationId, 'vehicleCategories', c.id), {
         name: c.name,
         description: '',
+        icon: c.icon,
         sizeClass: c.sizeClass,
         sortOrder: c.sortOrder,
         isActive: true,

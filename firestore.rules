@@ -322,9 +322,11 @@ service cloud.firestore {
 
     function isValidVehicleCategory(data) {
       return data.keys().hasAll(['name', 'sizeClass', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'description', 'sizeClass', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'description', 'icon', 'imageUrl', 'sizeClass', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
         && isStr(data.name, 1, 60)
         && isOptStr(data, 'description', 200)
+        && isOptStr(data, 'icon', 16)
+        && isOptStr(data, 'imageUrl', 500)
         && data.sizeClass in ['XS', 'S', 'M', 'L', 'XL']
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
         && data.isActive is bool
@@ -883,7 +885,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && hasRole(stationId, ['OWNER', 'MANAGER'])
           && isStationNotSuspended(stationId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'sizeClass', 'sortOrder', 'isActive', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'icon', 'imageUrl', 'sizeClass', 'sortOrder', 'isActive', 'updatedAt']);
       }
 
       match /serviceCategories/{categoryId} {

@@ -1,10 +1,10 @@
 /** Catégories de véhicules du preset initial (Côte d’Ivoire). */
 export const PRESET_VEHICLE_CATEGORIES = [
-  { id: 'vc-moto', name: 'Moto', sizeClass: 'XS', sortOrder: 1 },
-  { id: 'vc-berline', name: 'Berline', sizeClass: 'M', sortOrder: 2 },
-  { id: 'vc-suv', name: 'SUV / 4x4', sizeClass: 'L', sortOrder: 3 },
-  { id: 'vc-pickup', name: 'Pick-up', sizeClass: 'XL', sortOrder: 4 },
-  { id: 'vc-minibus', name: 'Minibus / Utilitaire', sizeClass: 'XL', sortOrder: 5 },
+  { id: 'vc-moto', name: 'Moto', icon: '🏍️', sizeClass: 'XS', sortOrder: 1 },
+  { id: 'vc-berline', name: 'Berline', icon: '🚗', sizeClass: 'M', sortOrder: 2 },
+  { id: 'vc-suv', name: 'SUV / 4x4', icon: '🚙', sizeClass: 'L', sortOrder: 3 },
+  { id: 'vc-pickup', name: 'Pick-up', icon: '🛻', sizeClass: 'XL', sortOrder: 4 },
+  { id: 'vc-minibus', name: 'Minibus / Utilitaire', icon: '🚐', sizeClass: 'XL', sortOrder: 5 },
 ];
 
 /** Catégories de prestations du preset initial. */

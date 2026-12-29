@@ -178,6 +178,23 @@ describe('règles Firestore — champs §19/A6 (émulateur)', () => {
     );
   });
 
+  it('catégorie véhicule avec icon/imageUrl : acceptée ; icon > 16 caractères refusé', async () => {
+    const base = {
+      name: 'Coupé', sizeClass: 'M', sortOrder: 9, isActive: true,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    await assertSucceeds(
+      setDoc(doc(ownerDb(), 'stations', STATION_ID, 'vehicleCategories', 'vc-ok'), {
+        ...base, icon: '🚗', imageUrl: 'https://example.com/coupe.jpg',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(ownerDb(), 'stations', STATION_ID, 'vehicleCategories', 'vc-ko'), {
+        ...base, icon: 'x'.repeat(17),
+      }),
+    );
+  });
+
   it('lecture non authentifiée refusée', async () => {
     const anonDb = asFirestore(env.unauthenticatedContext());
     await assertFails(getDoc(doc(anonDb, 'stations', STATION_ID, 'bays', 'bay-1')));

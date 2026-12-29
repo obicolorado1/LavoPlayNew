@@ -69,7 +69,14 @@ export function WizardStep1({
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#090D14] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
-                <p className="text-sm font-semibold truncate">{cat.name}</p>
+                <div className="flex items-center gap-1.5">
+                  {cat.imageUrl ? (
+                    <img src={cat.imageUrl} alt="" loading="lazy" className="w-6 h-6 rounded-md object-cover shrink-0" />
+                  ) : cat.icon ? (
+                    <span className="text-base leading-none shrink-0">{cat.icon}</span>
+                  ) : null}
+                  <p className="text-sm font-semibold truncate">{cat.name}</p>
+                </div>
                 <p className="text-[11px] opacity-70">Gabarit {cat.sizeClass}</p>
               </button>
             );

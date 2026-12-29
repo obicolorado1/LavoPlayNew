@@ -5,6 +5,10 @@ export interface VehicleCategory {
   id: string;
   name: string;
   description?: string;
+  /** Icône courte (emoji ou glyphe, ≤16 caractères) affichée dans les listes (§4.2). */
+  icon?: string;
+  /** Image de la catégorie (§4.2) : URL http(s) ou chemin local, jamais de data:. */
+  imageUrl?: string;
   sizeClass: VehicleSizeClass;
   sortOrder: number;
   isActive: boolean;

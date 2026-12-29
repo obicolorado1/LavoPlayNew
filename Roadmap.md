@@ -3102,7 +3102,7 @@ conservé, garde-fous caisse et machine à états, validateurs §19/A6
 (`vitest.emulator.config.ts`) pour ne pas casser la suite unitaire sans
 émulateur. Point d'injection test `__setDbForEmulatorTests` dans
 `src/lib/firebase.ts` (inactif en production). Vérifié sandbox : lint ✅,
-77/77 ✅, build ✅ — la suite émulateur se collecte (21 tests) et échoue
+77/77 ✅, build ✅ — la suite émulateur se collecte (22 tests depuis §4.2) et échoue
 uniquement à la connexion `ECONNREFUSED 127.0.0.1:8080`, faute de Java
 dans le sandbox. **Reste : exécuter `npm run test:emulator` sur le poste
 local.**
@@ -3114,3 +3114,17 @@ injoignable depuis le sandbox (proxy SSL 35) — le blocage est réseau,
 pas outillage. Le rejeu `npm run test:emulator` se fera sur le poste
 local ; l'astuce `jdk4py` y dépanne aussi un poste sans JDK (voir
 `docs/PHASE_10_QA.md` §3.1).
+
+**Icônes et images des catégories (§4.2, 2026-12-28)** : `VehicleCategory`
+gagne `icon` (emoji/glyphe, tronqué à 16 points de code) et `imageUrl`
+(URL http(s) ou chemin local uniquement — même assainissement que
+`logoUrl`, jamais de `data:`). Affichage en vignette dans les chips de
+l'assistant de création et dans Paramètres → Catégories ; édition inline
+(nom, description, gabarit, icône, image avec aperçu). Le save suit la
+sémantique « champ absent = inchangé » : réordonnancement et
+activation ne peuvent donc jamais effacer une icône ou une image.
+Preset : icônes par défaut pour les nouvelles stations
+(🏍️🚗🚙🛻🚐). Règles étendues des deux côtés (validateur + liste des
+clés modifiables) et cas ajouté à la suite émulateur (22 tests).
+Lint ✅, 77/77 ✅, build ✅. ⚠️ L'édition d'icône/image en production
+exige le déploiement des règles (action externe déjà en attente).

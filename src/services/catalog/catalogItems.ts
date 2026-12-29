@@ -3,9 +3,20 @@ import { db, handleFirestoreError, makeId, OperationType } from '../../lib/fireb
 import { clampInt, clampStr } from '../../lib/format';
 import { type ServiceItem, type ServicePackage, type VehicleSizeClass, type WashOrderStatus } from '../../types/domain';
 
+/** Icône de catégorie (§4.2) : glyphe court, tronqué par points de code (16 max). */
+function sanitizeCategoryIcon(value: string): string {
+  return [...value.trim()].slice(0, 16).join('');
+}
+
+/** Image de catégorie (§4.2) : URLs http(s) ou chemins locaux uniquement (jamais de data:). */
+function sanitizeCategoryImageUrl(value: string): string {
+  const v = clampStr(value, 500);
+  return v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/') ? v : '';
+}
+
 export async function saveVehicleCategory(
   stationId: string,
-  input: { id?: string; name: string; description?: string | undefined; sizeClass: VehicleSizeClass; sortOrder: number; isActive: boolean },
+  input: { id?: string; name: string; description?: string | undefined; icon?: string | undefined; imageUrl?: string | undefined; sizeClass: VehicleSizeClass; sortOrder: number; isActive: boolean },
 ): Promise<string> {
   const id = input.id || makeId('vc');
   const ref = doc(db, 'stations', stationId, 'vehicleCategories', id);
@@ -13,6 +24,9 @@ export async function saveVehicleCategory(
     const base = {
       name: clampStr(input.name, 60),
       description: clampStr(input.description, 200),
+      // Absents = inchangés : réordonnancement/activation ne doivent jamais effacer icône ni image.
+      ...(input.icon !== undefined ? { icon: sanitizeCategoryIcon(input.icon) } : {}),
+      ...(input.imageUrl !== undefined ? { imageUrl: sanitizeCategoryImageUrl(input.imageUrl) } : {}),
       sizeClass: input.sizeClass,
       sortOrder: clampInt(input.sortOrder, 0, 1000),
       isActive: input.isActive,

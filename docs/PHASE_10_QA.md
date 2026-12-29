@@ -123,7 +123,7 @@ est invoqué via `npx` par le script dédié.
 
 ### 3.1 Rejeu automatisé (suite codée le 2026-12-28, A2)
 
-`emulator-tests/` contient 21 tests d'intégration qui exercent les **vrais
+`emulator-tests/` contient 22 tests d'intégration qui exercent les **vrais
 services transactionnels** et les **vraies règles** contre l'émulateur
 (`@firebase/rules-unit-testing` v6, projet démo jetable `demo-lavoplay` —
 jamais le projet de production) :
@@ -140,7 +140,8 @@ jamais le projet de production) :
   (démarrage OK, transition interdite refusée).
 - `rules.test.ts` — validateurs §19/A6 : `schedule` (≤ 3 clés), `skillLevels`,
   `equipmentIds`, `requiredSkillLevel` 1-3, `visitCount` (négatif refusé,
-  incrément accepté), `overrideReason` ≤ 240, lecture anonyme refusée.
+  incrément accepté), `overrideReason` ≤ 240, lecture anonyme refusée,
+  icône/image de catégorie véhicule (§4.2).
 
 ```bash
 npm run test:emulator
@@ -150,7 +151,7 @@ npm run test:emulator
 
 L'émulateur démarre, la suite joue, tout s'éteint avec le code de sortie
 des tests. Hors sandbox, lancement sans émulateur = échec immédiat
-`ECONNREFUSED 127.0.0.1:8080` (vérifié le 2026-12-28 : les 21 tests se
+`ECONNREFUSED 127.0.0.1:8080` (vérifié le 2026-12-28 : les 22 tests se
 collectent et échouent uniquement à la connexion).
 
 **Tentative d'exécution dans le sandbox (2026-12-28, suite)** : la moitié
@@ -192,7 +193,7 @@ permet de vérifier les documents créés). Points d'attention :
 
 ## 4. Anomalies restantes (inchangées, tracées dans l'audit Phase 0)
 
-- **A2** — suite émulateur codée le 2026-12-28 (21 tests, §3.1) ; reste le **rejeu effectif sur poste Java ≥ 21** (`npm run test:emulator`) et la checklist manuelle navigateur (§2/§3.2).
+- **A2** — suite émulateur codée le 2026-12-28 (22 tests, §3.1) ; reste le **rejeu effectif sur poste Java ≥ 21** (`npm run test:emulator`) et la checklist manuelle navigateur (§2/§3.2).
 - **A4 (P1)** — ✅ **Résolu le 2026-12-28 (post-Phase 10)** :
   `"strict": true` activé dans `tsconfig.json`. Le code passait déjà
   `--strict` avec zéro erreur (les découpages typés des Phases 1–8
@@ -233,6 +234,6 @@ permet de vérifier les documents créés). Points d'attention :
 Phases **0 à 10 bouclées côté sandbox** : lint ✅, tests 77/77 ✅,
 build ✅ (précache 59), zéro fichier > 230 l., dépendances nettoyées et
 épinglées, lockfile versionné, TypeScript `strict` + flags bonus activés (A4 soldée),
-suite émulateur A2 codée (21 tests, rejeu sur poste Java restant, §3.1).
+suite émulateur A2 codée (22 tests, rejeu sur poste Java restant, §3.1).
 Les seuls restes sont des actions poste local / externes : rejeu émulateur (§3)
 et déploiement des règles Firestore.
