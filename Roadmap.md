@@ -3106,3 +3106,11 @@ conservé, garde-fous caisse et machine à états, validateurs §19/A6
 uniquement à la connexion `ECONNREFUSED 127.0.0.1:8080`, faute de Java
 dans le sandbox. **Reste : exécuter `npm run test:emulator` sur le poste
 local.**
+
+**Tentative sandbox poussée (2026-12-28)** : JRE Temurin 25 obtenu via
+PyPI (`jdk4py`, `java -version` OK) et `firebase-tools` 16 via npm, mais
+le jar émulateur officiel (`storage.googleapis.com`, v1.23.0) reste
+injoignable depuis le sandbox (proxy SSL 35) — le blocage est réseau,
+pas outillage. Le rejeu `npm run test:emulator` se fera sur le poste
+local ; l'astuce `jdk4py` y dépanne aussi un poste sans JDK (voir
+`docs/PHASE_10_QA.md` §3.1).

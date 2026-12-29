@@ -151,8 +151,21 @@ npm run test:emulator
 L'émulateur démarre, la suite joue, tout s'éteint avec le code de sortie
 des tests. Hors sandbox, lancement sans émulateur = échec immédiat
 `ECONNREFUSED 127.0.0.1:8080` (vérifié le 2026-12-28 : les 21 tests se
-collectent et échouent uniquement à la connexion — aucun émulateur n'est
-disponible dans le sandbox faute de Java).
+collectent et échouent uniquement à la connexion).
+
+**Tentative d'exécution dans le sandbox (2026-12-28, suite)** : la moitié
+« Java » du blocage est désormais contournable — le package PyPI
+**`jdk4py`** embarque un JRE Temurin complet (wheel manylinux, ici la
+25.0.5.1) : `pip install jdk4py` puis `JAVA_HOME`/`PATH` depuis
+`jdk4py.JAVA_HOME` donnent un `java -version` fonctionnel (vérifié).
+En revanche la seconde moitié demeure : `firebase-tools` (16.x, installé
+via npm) télécharge le jar officiel
+`cloud-firestore-emulator-v1.23.0.jar` depuis
+**`storage.googleapis.com`**, hôte que le proxy du sandbox rejette
+(erreur SSL 35, `http=000`) — confirmé par requête directe. Le rejeu
+reste donc à exécuter sur le poste local (internet libre). Astuce
+réutilisable sur un poste sans JDK : installer `jdk4py` via pip et
+exporter `JAVA_HOME` avant `npm run test:emulator`.
 
 ### 3.2 Rejeu manuel dans le navigateur (checklist §2)
 
