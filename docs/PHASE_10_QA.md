@@ -171,8 +171,8 @@ permet de vérifier les documents créés). Points d'attention :
   véhicule à la réception pour un client existant en saisie libre,
   en ligne comme au rejeu hors ligne, anti-doublon par plaque
   (`createVehicleIfAbsent`). Reste non modélisé, choix assumés (§19) :
-  compétences fines des laveurs, quarts de travail. (Équipements de
-  baie structurés : résolus le 2026-12-28, voir roadmap.)
+  quarts de travail. (Équipements de baie structurés et compétences
+  fines : résolus le 2026-12-28, voir roadmap.)
 - **Action externe toujours requise** :
   `firebase deploy --only firestore:rules` (sinon les écritures
   `logoUrl` / `photoUrl` / `overrideReason` échouent en production avec

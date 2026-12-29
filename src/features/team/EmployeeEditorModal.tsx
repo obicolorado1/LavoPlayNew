@@ -19,10 +19,18 @@ interface EmployeeEditorModalProps {
   onMaxConcurrentChange: (value: number) => void;
   skillIds: string[];
   onToggleSkill: (serviceId: string) => void;
+  skillLevels: Record<string, number>;
+  onSkillLevelChange: (serviceId: string, level: number) => void;
   saving: boolean;
   onClose: () => void;
   onSubmit: (e: FormEvent) => void;
 }
+
+const SKILL_LEVELS: { level: number; label: string }[] = [
+  { level: 1, label: 'Confirmé' },
+  { level: 2, label: 'Expérimenté' },
+  { level: 3, label: 'Expert' },
+];
 
 /** Création/édition d'un laveur : identité, photo, charge max et compétences. */
 export function EmployeeEditorModal({
@@ -41,6 +49,8 @@ export function EmployeeEditorModal({
   onMaxConcurrentChange,
   skillIds,
   onToggleSkill,
+  skillLevels,
+  onSkillLevelChange,
   saving,
   onClose,
   onSubmit,
@@ -117,25 +127,49 @@ export function EmployeeEditorModal({
 
         <div>
           <p className="text-xs font-medium text-slate-500 mb-2">
-            Prestations maîtrisées (utilisées par le moteur d’affectation)
+            Prestations maîtrisées et niveau (utilisés par le moteur d’affectation)
           </p>
           <div className="space-y-1.5">
             {services.map((srv) => {
               const checked = skillIds.includes(srv.id);
+              const level = skillLevels[srv.id] ?? 1;
               return (
-                <button
+                <div
                   key={srv.id}
-                  type="button"
-                  onClick={() => onToggleSkill(srv.id)}
-                  className={`w-full p-2.5 rounded-xl border flex items-center justify-between text-sm cursor-pointer ${
+                  className={`rounded-xl border ${
                     checked
                       ? 'border-sky-500 bg-sky-500/10 text-slate-900 dark:text-white'
                       : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  <span className="truncate">{srv.name}</span>
-                  {checked && <Check className="w-4 h-4 text-sky-500 shrink-0" />}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleSkill(srv.id)}
+                    className="w-full p-2.5 flex items-center justify-between text-sm cursor-pointer"
+                  >
+                    <span className="truncate">{srv.name}</span>
+                    {checked && <Check className="w-4 h-4 text-sky-500 shrink-0" />}
+                  </button>
+                  {checked && (
+                    <div className="flex items-center gap-1.5 px-2.5 pb-2.5">
+                      <span className="text-[11px] text-slate-500 mr-1">Niveau</span>
+                      {SKILL_LEVELS.map((l) => (
+                        <button
+                          key={l.level}
+                          type="button"
+                          onClick={() => onSkillLevelChange(srv.id, l.level)}
+                          className={`min-h-[28px] px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer ${
+                            level === l.level
+                              ? 'border-sky-500 bg-sky-600 text-white'
+                              : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {l.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>

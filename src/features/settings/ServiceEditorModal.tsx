@@ -33,6 +33,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
   const [duration, setDuration] = useState(30);
   const [minTeam, setMinTeam] = useState(1);
   const [maxTeam, setMaxTeam] = useState(2);
+  const [requiredSkillLevel, setRequiredSkillLevel] = useState(1);
   const [isActive, setIsActive] = useState(true);
   const [pricesByCat, setPricesByCat] = useState<Record<string, number>>({});
   const [compatibleIds, setCompatibleIds] = useState<string[]>([]);
@@ -53,6 +54,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setDuration(editing.estimatedDurationMinutes);
       setMinTeam(editing.requiredTeamSizeMin);
       setMaxTeam(editing.requiredTeamSizeMax);
+      setRequiredSkillLevel(editing.requiredSkillLevel ?? 1);
       setIsActive(editing.isActive);
       setPricesByCat({ ...(editing.pricesByCategory ?? {}) });
       setCompatibleIds([...(editing.compatibleVehicleCategoryIds ?? [])]);
@@ -66,6 +68,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setDuration(30);
       setMinTeam(1);
       setMaxTeam(2);
+      setRequiredSkillLevel(1);
       setIsActive(true);
       setPricesByCat({});
       setCompatibleIds([]);
@@ -125,6 +128,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
         estimatedDurationMinutes: duration,
         requiredTeamSizeMin: minTeam,
         requiredTeamSizeMax: Math.max(minTeam, maxTeam),
+        requiredSkillLevel,
         basePriceXof,
         pricesByCategory: pricesByCat,
         compatibleVehicleCategoryIds: compatibleIds,
@@ -165,6 +169,15 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
           description={description}
           onDescriptionChange={setDescription}
         />
+
+        <label className="block">
+          <span className="text-xs font-medium text-slate-500">Niveau minimal requis des laveurs</span>
+          <select value={requiredSkillLevel} onChange={(e) => setRequiredSkillLevel(Number(e.target.value))} className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm">
+            <option value={1}>1 — Confirmé (tout laveur formé)</option>
+            <option value={2}>2 — Expérimenté</option>
+            <option value={3}>3 — Expert uniquement</option>
+          </select>
+        </label>
 
         <ServicePricingFields
           vehicleCategories={vehicleCategories}

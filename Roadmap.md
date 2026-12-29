@@ -3056,7 +3056,18 @@ aucune baie n'est équipée, raison « Équipement requis réuni » dans les
 suggestions ; éditeurs baie/prestation avec cases à cocher ; preset
 initial équipé (chaque prestation spéciale a sa baie) ; règles
 étendues (`isStrList` ≤ 10 + `affectedKeys`). Tests **66/66** (+3).
-Reste §19 : compétences fines des laveurs, quarts de travail.
+**Compétences fines des laveurs (§19, 2026-12-28)** : niveaux de
+maîtrise 1 Confirmé / 2 Expérimenté / 3 Expert par prestation
+(`Employee.skillLevels`, défaut 1 quand la compétence est déclarée),
+`ServiceItem.requiredSkillLevel` figé dans le snapshot ; couverture
+d'équipe **par niveau** dans l'analyse (`workerMeetsSkillLevels`) et
+la validation transactionnelle (erreur dérogable « Niveau
+insuffisant »), bonus de score pour surqualification (plafonné),
+motif de blocage dédié ; éditeurs laveur (segmentaire par compétence)
+et prestation (sélecteur de niveau requis) ; preset : Sékou expert
+(3) sur le shampoing sièges, requis au niveau 2. Tests **72/72** (+6).
+
+Reste §19 : quarts de travail.
 
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,

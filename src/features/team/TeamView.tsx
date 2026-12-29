@@ -33,6 +33,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
   const [photoUrl, setPhotoUrl] = useState('');
   const [maxConcurrent, setMaxConcurrent] = useState(1);
   const [skillIds, setSkillIds] = useState<string[]>([]);
+  const [skillLevels, setSkillLevels] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
@@ -47,6 +48,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setPhotoUrl('');
     setMaxConcurrent(1);
     setSkillIds(services.slice(0, 2).map((s) => s.id));
+    setSkillLevels({});
     setCreating(true);
   };
 
@@ -58,6 +60,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setPhotoUrl(emp.photoUrl || '');
     setMaxConcurrent(emp.maxConcurrentAssignments);
     setSkillIds(emp.skillServiceIds);
+    setSkillLevels({ ...(emp.skillLevels ?? {}) });
     setCreating(true);
   };
 
@@ -65,6 +68,10 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
     setSkillIds((prev) =>
       prev.includes(sid) ? prev.filter((x) => x !== sid) : [...prev, sid],
     );
+  };
+
+  const handleSkillLevel = (sid: string, level: number) => {
+    setSkillLevels((prev) => ({ ...prev, [sid]: level }));
   };
 
   const handleSave = async (e: FormEvent) => {
@@ -79,6 +86,7 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
         phone,
         photoUrl: photoUrl.trim(),
         skillServiceIds: skillIds,
+        skillLevels,
         maxConcurrentAssignments: maxConcurrent,
         isActive: editing ? editing.isActive : true,
       });
@@ -138,6 +146,8 @@ export function TeamView({ onToast }: { onToast: (msg: string) => void }) {
             onMaxConcurrentChange={setMaxConcurrent}
             skillIds={skillIds}
             onToggleSkill={toggleSkill}
+            skillLevels={skillLevels}
+            onSkillLevelChange={handleSkillLevel}
             saving={saving}
             onClose={() => setCreating(false)}
             onSubmit={(e) => void handleSave(e)}
