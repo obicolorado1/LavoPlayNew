@@ -36,6 +36,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
   const [isActive, setIsActive] = useState(true);
   const [pricesByCat, setPricesByCat] = useState<Record<string, number>>({});
   const [compatibleIds, setCompatibleIds] = useState<string[]>([]);
+  const [requiredEquipmentIds, setRequiredEquipmentIds] = useState<string[]>([]);
   const [options, setOptions] = useState<ServiceOption[]>([]);
   const [optName, setOptName] = useState('');
   const [optPrice, setOptPrice] = useState(1000);
@@ -55,6 +56,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setIsActive(editing.isActive);
       setPricesByCat({ ...(editing.pricesByCategory ?? {}) });
       setCompatibleIds([...(editing.compatibleVehicleCategoryIds ?? [])]);
+      setRequiredEquipmentIds([...(editing.requiredEquipmentIds ?? [])]);
       setOptions([...(editing.options ?? [])]);
     } else {
       setName('');
@@ -67,6 +69,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setIsActive(true);
       setPricesByCat({});
       setCompatibleIds([]);
+      setRequiredEquipmentIds([]);
       setOptions([]);
     }
     setOptName('');
@@ -99,6 +102,12 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
     setCompatibleIds((prev) => (checked ? [...prev, vcId] : prev.filter((x) => x !== vcId)));
   };
 
+  const toggleRequiredEquipment = (equipmentId: string, checked: boolean) => {
+    setRequiredEquipmentIds((prev) =>
+      checked ? [...prev, equipmentId] : prev.filter((x) => x !== equipmentId),
+    );
+  };
+
   const removeOption = (id: string) => {
     setOptions((prev) => prev.filter((x) => x.id !== id));
   };
@@ -119,6 +128,7 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
         basePriceXof,
         pricesByCategory: pricesByCat,
         compatibleVehicleCategoryIds: compatibleIds,
+        requiredEquipmentIds,
         options,
         isActive,
       });
@@ -167,6 +177,8 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
           vehicleCategories={vehicleCategories}
           compatibleIds={compatibleIds}
           onToggle={toggleCompatible}
+          requiredEquipmentIds={requiredEquipmentIds}
+          onToggleEquipment={toggleRequiredEquipment}
         />
 
         <ServiceOptionsFields

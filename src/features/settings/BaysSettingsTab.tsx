@@ -26,6 +26,7 @@ export function BaysSettingsTab({ onToast }: { onToast: (msg: string) => void })
   const [equip, setEquip] = useState('');
   const [srvCats, setSrvCats] = useState<string[]>([]);
   const [vehCats, setVehCats] = useState<string[]>([]);
+  const [equipments, setEquipments] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -38,6 +39,7 @@ export function BaysSettingsTab({ onToast }: { onToast: (msg: string) => void })
       setEquip(bay.equipmentLabel || '');
       setSrvCats(bay.compatibleServiceCategoryIds);
       setVehCats(bay.compatibleVehicleCategoryIds);
+      setEquipments(bay.equipmentIds ?? []);
       setIsActive(bay.isActive);
     } else {
       if (bays.filter((b) => b.isActive).length >= limits.maxBays) {
@@ -51,6 +53,7 @@ export function BaysSettingsTab({ onToast }: { onToast: (msg: string) => void })
       setEquip('');
       setSrvCats([]);
       setVehCats([]);
+      setEquipments([]);
       setIsActive(true);
     }
     setOpen(true);
@@ -71,6 +74,7 @@ export function BaysSettingsTab({ onToast }: { onToast: (msg: string) => void })
         code: code || `B0${bays.length + 1}`,
         vehicleSizeLimit: sizeLimit,
         equipmentLabel: equip,
+        equipmentIds: equipments,
         compatibleServiceCategoryIds: srvCats,
         compatibleVehicleCategoryIds: vehCats,
         isActive,
@@ -116,6 +120,8 @@ export function BaysSettingsTab({ onToast }: { onToast: (msg: string) => void })
         onSizeLimitChange={setSizeLimit}
         equip={equip}
         onEquipChange={setEquip}
+        equipments={equipments}
+        onToggleEquipment={(id) => toggle(equipments, id, setEquipments)}
         serviceCategories={serviceCategories}
         srvCats={srvCats}
         onToggleSrvCat={(id) => toggle(srvCats, id, setSrvCats)}

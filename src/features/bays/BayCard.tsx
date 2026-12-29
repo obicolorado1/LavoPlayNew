@@ -1,3 +1,4 @@
+import { equipmentLabel } from '../../lib/equipments';
 import { formatClockTime, formatDuration, formatElapsedSince } from '../../lib/format';
 import { BAY_STATUS_META } from '../../services/washWorkflowService';
 import type { Bay, BayStatus, ServiceCategory, WashOrder } from '../../types/domain';
@@ -117,7 +118,7 @@ export function BayCard({
           ) : (
             <>
               <p className="text-slate-600 dark:text-slate-300">
-                {bay.equipmentLabel || 'Équipement standard'}
+                {bay.equipmentLabel || (bay.equipmentIds?.length ? bay.equipmentIds.map(equipmentLabel).join(' · ') : 'Équipement standard')}
               </p>
               <p className="text-slate-500 dark:text-slate-400">
                 {catNames.length > 0 ? catNames.join(' · ') : 'Toutes catégories de services'}

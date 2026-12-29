@@ -3045,8 +3045,18 @@ commande) ; création automatique du véhicule à la réception pour un
 client existant en saisie libre (en ligne et au rejeu hors ligne),
 anti-doublon par plaque normalisée (`createVehicleIfAbsent` +
 `hasVehicleWithPlate`, +2 tests → **63/63**) ; compteur affiché dans
-la fiche client. Reste non modélisé (assumé, §19) : compétences
-fines, quarts, équipements de baie structurés.
+la fiche client. **Équipements de baie structurés (§19, 2026-12-28)** : catalogue fixe
+(`lib/equipments.ts` : haute pression, mousse, aspirateur, vapeur,
+injecteur-extracteur, lustreuse, soufflette, pont), `Bay.equipmentIds`
+et `ServiceItem.requiredEquipmentIds` figés dans le snapshot de
+commande ; contrôle **dur** dans le prédicat partagé
+`isBayCompatibleWithOrder` (donc suggestions, assignation manuelle et
+validation transactionnelle alignées), motif de blocage dédié quand
+aucune baie n'est équipée, raison « Équipement requis réuni » dans les
+suggestions ; éditeurs baie/prestation avec cases à cocher ; preset
+initial équipé (chaque prestation spéciale a sa baie) ; règles
+étendues (`isStrList` ≤ 10 + `affectedKeys`). Tests **66/66** (+3).
+Reste §19 : compétences fines des laveurs, quarts de travail.
 
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,
