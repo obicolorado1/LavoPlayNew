@@ -8,6 +8,8 @@ export function OfflineBanner() {
   const { pendingDrafts, syncingDrafts, syncPendingDrafts } = useStationData();
   const [feedback, setFeedback] = useState('');
 
+  const failedCount = pendingDrafts.filter((d) => d.syncStatus === 'FAILED').length;
+
   if (isOnline && pendingDrafts.length === 0 && !feedback) return null;
 
   const handleSync = async () => {
@@ -27,7 +29,10 @@ export function OfflineBanner() {
         <span className="truncate">
           {!isOnline
             ? 'Hors ligne — Catalogue en cache actif. Les nouveaux tickets sont enregistrés en brouillon local.'
-            : feedback || `${pendingDrafts.length} brouillon(s) hors ligne prêt(s) à synchroniser.`}
+            : feedback ||
+              (failedCount > 0
+                ? `${pendingDrafts.length} brouillon(s) en attente · ${failedCount} en échec — détail dans Paramètres.`
+                : `${pendingDrafts.length} brouillon(s) hors ligne prêt(s) à synchroniser.`)}
         </span>
       </div>
       {isOnline && pendingDrafts.length > 0 && (

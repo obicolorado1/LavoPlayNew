@@ -85,8 +85,10 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          // process.cwd() : l'ancien répertoire de config disparaîtra
+          // avec le futur chargeur natif de Vite (avertissement Phase 10).
+          const distDir = path.resolve(process.cwd(), 'dist');
+          const srcAssets = path.resolve(process.cwd(), 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -94,16 +96,37 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          // Chunks vendors stables : cache long terme côté navigateur/PWA,
+          // et le chunk applicatif reste petit quand les vues sont lazy-loadées.
+          // (Forme fonction requise par les types Rolldown de Vite 8.)
+          manualChunks: (id: string) => {
+            if (id.includes('node_modules/firebase/') || id.includes('node_modules/@firebase/')) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('node_modules/recharts/')) {
+              return 'vendor-charts';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(process.cwd(), '.'),
       },
     },
     server: {
+      // Dev uniquement : autorise l'accès via l'hôte de prévisualisation/tunnel
+      // (le contrôle d'hôte Vite bloquerait sinon les aperçus distants).
+      allowedHosts: true as const,
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },

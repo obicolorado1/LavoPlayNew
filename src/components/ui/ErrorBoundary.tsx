@@ -18,7 +18,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           : `${parsed.error}${parsed.path ? ` (${parsed.path})` : ''}`;
       }
     } catch {
-      // plain error string
+      // plain error string (throw actuel de handleFirestoreError)
+      if (message.toLowerCase().includes('quota')) {
+        message = 'Quota journalier Firebase atteint. Réessai disponible après réinitialisation.';
+      }
     }
     return { hasError: true, message };
   }

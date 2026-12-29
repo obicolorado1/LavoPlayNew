@@ -76,3 +76,40 @@ export function buildQueueViews(
     };
   });
 }
+
+/**
+ * Descriptions d'événement pour un échange de séquences dans la file
+ * (réordonnancement manuel §7.6) : une entrée par commande concernée.
+ */
+export interface QueueDragSwap {
+  fromId: string;
+  toId: string;
+}
+
+/**
+ * Glisser-déposer desktop (§7.6) : un dépôt n'est valable que sur une
+ * autre commande de même priorité — même garde que les boutons ↑↓
+ * (`handleReorder`). L'échange de séquences est ensuite exécuté par la
+ * transaction historisée existante (`swapQueueOrder`).
+ */
+export function resolveQueueDragSwap(
+  orders: WashOrder[],
+  draggedId: string,
+  targetId: string,
+): QueueDragSwap | null {
+  if (draggedId === targetId) return null;
+  const from = orders.find((o) => o.id === draggedId);
+  const to = orders.find((o) => o.id === targetId);
+  if (!from || !to || from.priority !== to.priority) return null;
+  return { fromId: draggedId, toId: targetId };
+}
+
+export function describeQueueSwap(
+  a: { ticketNumber: string; queueSequence: number },
+  b: { ticketNumber: string; queueSequence: number },
+): [string, string] {
+  return [
+    `Réordonnancé dans la file : séquence ${a.queueSequence} → ${b.queueSequence} (échange avec ${b.ticketNumber})`,
+    `Réordonnancé dans la file : séquence ${b.queueSequence} → ${a.queueSequence} (échange avec ${a.ticketNumber})`,
+  ];
+}

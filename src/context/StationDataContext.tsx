@@ -1,15 +1,5 @@
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-} from 'firebase/firestore';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { offlineDb, readCache, saveCache, type PendingWashDraft } from '../lib/offlineDb';
-import { createWashOrderAtomic } from '../services/operationsRepository';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { offlineDb, type PendingWashDraft } from '../lib/offlineDb';
 import type {
   AuditLogEntry,
   Bay,
@@ -29,37 +19,26 @@ import type {
   VehicleCategory,
   WashOrder,
 } from '../types/domain';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useAuth } from './AuthContext';
+import { syncPendingDraftsNow } from './pendingDraftsSync';
+import { hydrateStationCache } from './stationCacheHydration';
+import { subscribeStationCatalog } from './stationCatalogSubscriptions';
+import { subscribeStationOperations } from './stationOperationsSubscriptions';
+import { subscribeStationCore, type StationSubscriptionParams } from './stationSubscriptions';
+import { StationDataContext } from './stationDataContext';
 
-interface StationDataContextValue {
-  station: Station | null;
-  members: StationMember[];
-  managers: StationManager[];
-  internalMessages: ChatMessage[];
-  supportThread: SupportThread | null;
-  supportMessages: ChatMessage[];
-  invoices: InvoiceRecord[];
-  auditLogs: AuditLogEntry[];
-  vehicleCategories: VehicleCategory[];
-  serviceCategories: ServiceCategory[];
-  services: ServiceItem[];
-  packages: ServicePackage[];
-  bays: Bay[];
-  employees: Employee[];
-  customers: Customer[];
-  washOrders: WashOrder[];
-  payments: Payment[];
-  cashSessions: CashSession[];
-  activeCashSession: CashSession | null;
-  pendingDrafts: PendingWashDraft[];
-  loading: boolean;
-  syncingDrafts: boolean;
-  refreshPendingDrafts: () => Promise<void>;
-  syncPendingDrafts: () => Promise<{ synced: number; failed: number }>;
-}
+export { useStationData, type StationDataContextValue } from './stationDataContext';
 
-const StationDataContext = createContext<StationDataContextValue | null>(null);
-
+/**
+ * Abonnement temps réel aux données de la station active.
+ * Les abonnements Firestore sont découpés en `stationSubscriptions.ts`
+ * (cœur), `stationCatalogSubscriptions.ts` et
+ * `stationOperationsSubscriptions.ts` ; l'hydratation cache vit dans
+ * `stationCacheHydration.ts` et la synchro des brouillons dans
+ * `pendingDraftsSync.ts` (Phase 8). Le contrat du contexte vit dans
+ * `stationDataContext.ts`. Comportement inchangé.
+ */
 export function StationDataProvider({ children }: { children: ReactNode }) {
   const {
     authReady,
@@ -129,328 +108,86 @@ export function StationDataProvider({ children }: { children: ReactNode }) {
 
     setLoading(true);
     const cachePrefix = `st_${activeStationId}_`;
-    void (async () => {
-      const [cSt, cVc, cSc, cSrv, cPkg, cBays, cEmp] = await Promise.all([
-        readCache<Station>(`${cachePrefix}station`),
-        readCache<VehicleCategory[]>(`${cachePrefix}vc`),
-        readCache<ServiceCategory[]>(`${cachePrefix}sc`),
-        readCache<ServiceItem[]>(`${cachePrefix}srv`),
-        readCache<ServicePackage[]>(`${cachePrefix}pkg`),
-        readCache<Bay[]>(`${cachePrefix}bays`),
-        readCache<Employee[]>(`${cachePrefix}emp`),
-      ]);
-      if (cSt) setStation(cSt);
-      if (cVc) setVehicleCategories(cVc);
-      if (cSc) setServiceCategories(cSc);
-      if (cSrv) setServices(cSrv);
-      if (cPkg) setPackages(cPkg);
-      if (cBays) setBays(cBays);
-      if (cEmp) setEmployees(cEmp);
-    })();
+    hydrateStationCache({
+      cachePrefix,
+      setStation,
+      setVehicleCategories,
+      setServiceCategories,
+      setServices,
+      setPackages,
+      setBays,
+      setEmployees,
+    });
 
-    const base = `stations/${activeStationId}`;
-    const unsubs: (() => void)[] = [];
-
-    unsubs.push(
-      onSnapshot(
-        doc(db, 'stations', activeStationId),
-        (snap) => {
-          if (snap.exists()) {
-            const st = { id: snap.id, ...(snap.data() as Omit<Station, 'id'>) };
-            setStation(st);
-            void saveCache(`${cachePrefix}station`, st);
-          }
-          setLoading(false);
-        },
-        (err) => handleFirestoreError(err, OperationType.GET, base),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'members'), limit(40)),
-        (snap) => {
-          setMembers(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StationMember, 'id'>) })));
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/members`),
-      ),
-    );
-
-    if (canReadAdminData) {
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, base, 'invoices'), orderBy('issuedAtMs', 'desc'), limit(30)),
-          (snap) => {
-            setInvoices(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<InvoiceRecord, 'id'>) })),
-            );
-          },
-          () => {
-            setInvoices([]);
-          },
-        ),
-      );
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, base, 'auditLogs'), orderBy('createdAtMs', 'desc'), limit(60)),
-          (snap) => {
-            setAuditLogs(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AuditLogEntry, 'id'>) })),
-            );
-          },
-          () => {
-            setAuditLogs([]);
-          },
-        ),
-      );
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, base, 'managers'), limit(30)),
-          (snap) => {
-            const rows = snap.docs
-              .map((d) => ({ id: d.id, ...(d.data() as Omit<StationManager, 'id'>) }))
-              .sort((a, b) => a.displayName.localeCompare(b.displayName));
-            setManagers(rows);
-            syncManagerRef.current(rows);
-          },
-          () => {
-            setManagers([]);
-          },
-        ),
-      );
-      unsubs.push(
-        onSnapshot(
-          query(collection(db, base, 'internalMessages'), orderBy('createdAtMs', 'asc'), limit(120)),
-          (snap) => {
-            setInternalMessages(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ChatMessage, 'id'>) })),
-            );
-          },
-          () => {
-            setInternalMessages([]);
-          },
-        ),
-      );
-      unsubs.push(
-        onSnapshot(
-          doc(db, 'supportThreads', activeStationId),
-          (snap) => {
-            if (snap.exists()) {
-              setSupportThread({
-                id: snap.id,
-                ...(snap.data() as Omit<SupportThread, 'id'>),
-              });
-            } else {
-              setSupportThread(null);
-            }
-          },
-          () => {
-            setSupportThread(null);
-          },
-        ),
-      );
-      unsubs.push(
-        onSnapshot(
-          query(
-            collection(db, 'supportThreads', activeStationId, 'messages'),
-            orderBy('createdAtMs', 'asc'),
-            limit(120),
-          ),
-          (snap) => {
-            setSupportMessages(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ChatMessage, 'id'>) })),
-            );
-          },
-          () => {
-            setSupportMessages([]);
-          },
-        ),
-      );
-    } else {
-      setInvoices([]);
-      setAuditLogs([]);
-      setManagers([]);
-      setInternalMessages([]);
-      setSupportThread(null);
-      setSupportMessages([]);
-    }
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'vehicleCategories'), orderBy('sortOrder'), limit(30)),
-        (snap) => {
-          const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VehicleCategory, 'id'>) }));
-          setVehicleCategories(rows);
-          void saveCache(`${cachePrefix}vc`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/vehicleCategories`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'serviceCategories'), orderBy('sortOrder'), limit(30)),
-        (snap) => {
-          const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceCategory, 'id'>) }));
-          setServiceCategories(rows);
-          void saveCache(`${cachePrefix}sc`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/serviceCategories`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'services'), limit(60)),
-        (snap) => {
-          const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceItem, 'id'>) }));
-          setServices(rows);
-          void saveCache(`${cachePrefix}srv`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/services`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'packages'), limit(30)),
-        (snap) => {
-          const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServicePackage, 'id'>) }));
-          setPackages(rows);
-          void saveCache(`${cachePrefix}pkg`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/packages`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'bays'), limit(30)),
-        (snap) => {
-          const rows = snap.docs
-            .map((d) => ({ id: d.id, ...(d.data() as Omit<Bay, 'id'>) }))
-            .sort((a, b) => a.code.localeCompare(b.code));
-          setBays(rows);
-          void saveCache(`${cachePrefix}bays`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/bays`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'employees'), limit(40)),
-        (snap) => {
-          const rows = snap.docs
-            .map((d) => ({ id: d.id, ...(d.data() as Omit<Employee, 'id'>) }))
-            .sort((a, b) => a.firstName.localeCompare(b.firstName));
-          setEmployees(rows);
-          void saveCache(`${cachePrefix}emp`, rows);
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/employees`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'customers'), limit(80)),
-        (snap) => {
-          setCustomers(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Customer, 'id'>) })));
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/customers`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'washOrders'), orderBy('arrivalAtMs', 'desc'), limit(120)),
-        (snap) => {
-          setWashOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WashOrder, 'id'>) })));
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/washOrders`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'payments'), orderBy('paidAtMs', 'desc'), limit(80)),
-        (snap) => {
-          setPayments(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Payment, 'id'>) })));
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/payments`),
-      ),
-    );
-
-    unsubs.push(
-      onSnapshot(
-        query(collection(db, base, 'cashSessions'), orderBy('openedAtMs', 'desc'), limit(20)),
-        (snap) => {
-          setCashSessions(
-            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CashSession, 'id'>) })),
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, `${base}/cashSessions`),
-      ),
-    );
+    const params: StationSubscriptionParams = {
+      activeStationId,
+      base: `stations/${activeStationId}`,
+      cachePrefix,
+      canReadAdminData,
+      syncManagerRef,
+      setStation,
+      setLoading,
+      setMembers,
+      setManagers,
+      setInternalMessages,
+      setSupportThread,
+      setSupportMessages,
+      setInvoices,
+      setAuditLogs,
+      setVehicleCategories,
+      setServiceCategories,
+      setServices,
+      setPackages,
+      setBays,
+      setEmployees,
+      setCustomers,
+      setWashOrders,
+      setPayments,
+      setCashSessions,
+    };
+    const unsubs = [
+      ...subscribeStationCore(params),
+      ...subscribeStationCatalog(params),
+      ...subscribeStationOperations(params),
+    ];
 
     return () => {
       unsubs.forEach((fn) => fn());
     };
   }, [authReady, uid, activeStationId, canReadAdminData]);
 
-  const syncPendingDrafts = useCallback(async () => {
-    if (!activeStationId || !user || syncingDrafts) return { synced: 0, failed: 0 };
-    setSyncingDrafts(true);
-    let synced = 0;
-    let failed = 0;
-    try {
-      const drafts = await offlineDb.pendingDrafts
-        .where('stationId')
-        .equals(activeStationId)
-        .toArray();
-      for (const draft of drafts) {
-        try {
-          await offlineDb.pendingDrafts.update(draft.idempotencyKey, {
-            syncStatus: 'SYNCING',
-            attempts: draft.attempts + 1,
-          });
-          await createWashOrderAtomic({
-            stationId: activeStationId,
-            userId: user.uid,
-            userName: draft.createdByName || actorDisplayName,
-            customerId: draft.customerId,
-            customerName: draft.customerName,
-            customerPhone: draft.customerPhone,
-            vehicleCategoryId: draft.vehicleCategoryId,
-            vehicleCategoryName: draft.vehicleCategoryName,
-            vehicleLabel: draft.vehicleLabel,
-            registrationNumber: draft.registrationNumber,
-            priority: draft.priority,
-            priorityReason: draft.priorityReason,
-            servicesSnapshot: draft.servicesSnapshot,
-            subtotalXof: draft.subtotalXof,
-            discountXof: draft.discountXof,
-            totalXof: draft.totalXof,
-            estimatedDurationMinutes: draft.estimatedDurationMinutes,
-            notes: draft.notes,
-            clientIdempotencyKey: draft.idempotencyKey,
-          });
-          await offlineDb.pendingDrafts.delete(draft.idempotencyKey);
-          synced++;
-        } catch (err) {
-          failed++;
-          await offlineDb.pendingDrafts.update(draft.idempotencyKey, {
-            syncStatus: 'FAILED',
-            lastError: err instanceof Error ? err.message : 'Erreur de synchronisation',
-          });
-        }
-      }
-      await refreshPendingDrafts();
-    } finally {
-      setSyncingDrafts(false);
-    }
-    return { synced, failed };
-  }, [activeStationId, user, actorDisplayName, syncingDrafts, refreshPendingDrafts]);
+  const syncPendingDrafts = useCallback(
+    () =>
+      syncPendingDraftsNow({
+        activeStationId,
+        user,
+        actorDisplayName,
+        syncingDrafts,
+        setSyncingDrafts,
+        refreshPendingDrafts,
+        includeFailed: true,
+      }),
+    [activeStationId, user, actorDisplayName, syncingDrafts, refreshPendingDrafts],
+  );
+
+  const isOnline = useOnlineStatus();
+
+  // Phase 9 (§15.2) : rejeu automatique des brouillons éligibles au
+  // retour de la connexion (et au démarrage si des brouillons
+  // subsistent). La sélection politique (plafond + backoff) empêche
+  // toute boucle de réessai ; le rejeu manuel reste toujours possible.
+  useEffect(() => {
+    if (!isOnline || !activeStationId || !user || pendingDrafts.length === 0) return;
+    void syncPendingDraftsNow({
+      activeStationId,
+      user,
+      actorDisplayName,
+      syncingDrafts,
+      setSyncingDrafts,
+      refreshPendingDrafts,
+      includeFailed: false,
+    });
+  }, [isOnline, activeStationId, user, pendingDrafts.length]);
 
   const activeCashSession = cashSessions.find((s) => s.status === 'OPEN') ?? null;
 
@@ -486,10 +223,4 @@ export function StationDataProvider({ children }: { children: ReactNode }) {
       {children}
     </StationDataContext.Provider>
   );
-}
-
-export function useStationData() {
-  const ctx = useContext(StationDataContext);
-  if (!ctx) throw new Error('useStationData must be used inside StationDataProvider');
-  return ctx;
 }

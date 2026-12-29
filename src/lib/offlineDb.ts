@@ -4,12 +4,13 @@ import type { OrderServiceSnapshot, PriorityLevel } from '../types/domain';
 export interface PendingWashDraft {
   idempotencyKey: string;
   stationId: string;
-  customerId?: string;
+  customerId?: string | undefined;
   customerName: string;
   customerPhone: string;
   vehicleCategoryId: string;
   vehicleCategoryName: string;
   vehicleLabel: string;
+  vehicleId?: string | undefined;
   registrationNumber: string;
   priority: PriorityLevel;
   priorityReason: string;
@@ -24,6 +25,19 @@ export interface PendingWashDraft {
   syncStatus: 'PENDING' | 'SYNCING' | 'FAILED';
   lastError?: string;
   attempts: number;
+  /** Prochain essai automatique autorisé (backoff §15.2), si applicable. */
+  nextAttemptAtMs?: number;
+}
+
+/** Entrée du journal de synchronisation (§15.2) : trace chaque tentative. */
+export interface SyncJournalEntry {
+  id?: number;
+  stationId: string;
+  idempotencyKey: string;
+  result: 'SYNCED' | 'FAILED';
+  error?: string;
+  attempts: number;
+  atMs: number;
 }
 
 export interface CachedSnapshot {
@@ -35,6 +49,7 @@ export interface CachedSnapshot {
 class LavoFlowOfflineDB extends Dexie {
   pendingDrafts!: Table<PendingWashDraft, string>;
   cache!: Table<CachedSnapshot, string>;
+  syncJournal!: Table<SyncJournalEntry, number>;
 
   constructor() {
     super('lavoflow_offline_v1');
@@ -42,6 +57,33 @@ class LavoFlowOfflineDB extends Dexie {
       pendingDrafts: 'idempotencyKey, stationId, syncStatus, createdAtMs',
       cache: 'key, updatedAtMs',
     });
+    // v2 (Phase 9) : journal de synchronisation, tables v1 inchangées.
+    this.version(2).stores({
+      pendingDrafts: 'idempotencyKey, stationId, syncStatus, createdAtMs',
+      cache: 'key, updatedAtMs',
+      syncJournal: '++id, stationId, atMs',
+    });
+  }
+}
+
+const SYNC_JOURNAL_MAX_PER_STATION = 200;
+
+/** Journalise une tentative de synchronisation (best-effort, borné par station). */
+export async function logSyncJournal(entry: SyncJournalEntry): Promise<void> {
+  try {
+    await offlineDb.syncJournal.add(entry);
+    const excess =
+      (await offlineDb.syncJournal.where('stationId').equals(entry.stationId).count()) -
+      SYNC_JOURNAL_MAX_PER_STATION;
+    if (excess > 0) {
+      const keys = await offlineDb.syncJournal
+        .where('stationId')
+        .equals(entry.stationId)
+        .primaryKeys();
+      await offlineDb.syncJournal.bulkDelete(keys.slice(0, excess));
+    }
+  } catch {
+    // Le journal ne doit jamais bloquer la synchronisation.
   }
 }
 

@@ -8,7 +8,7 @@ import { logAuditEvent } from './saasRepository';
 export async function createStationManager(params: {
   stationId: string;
   displayName: string;
-  phone?: string;
+  phone?: string | undefined;
   jobTitle: string;
   pin: string;
   permissions: ManagerPermissions;
@@ -54,11 +54,11 @@ export async function updateStationManager(params: {
   stationId: string;
   managerId: string;
   displayName: string;
-  phone?: string;
+  phone?: string | undefined;
   jobTitle: string;
   permissions: ManagerPermissions;
   isActive: boolean;
-  newPin?: string;
+  newPin?: string | undefined;
   actorId: string;
   actorName: string;
 }): Promise<void> {

@@ -1,4 +1,3 @@
-import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ModalSheet } from '../../components/ui/ModalSheet';
 import { useAuth } from '../../context/AuthContext';
@@ -6,6 +5,10 @@ import { useStationData } from '../../context/StationDataContext';
 import { makeId } from '../../lib/firebase';
 import { saveServiceItem } from '../../services/catalogRepository';
 import type { ServiceItem, ServiceOption } from '../../types/domain';
+import { ServiceCompatibilityFields } from './ServiceCompatibilityFields';
+import { ServiceIdentityFields } from './ServiceIdentityFields';
+import { ServiceOptionsFields } from './ServiceOptionsFields';
+import { ServicePricingFields } from './ServicePricingFields';
 
 interface ServiceEditorModalProps {
   open: boolean;
@@ -14,6 +17,11 @@ interface ServiceEditorModalProps {
   onSaved: (msg: string) => void;
 }
 
+/**
+ * Édition d'une prestation : amorçage du formulaire à l'ouverture, tarifs
+ * par catégorie, compatibilités véhicules et options. Les sections du
+ * formulaire vivent dans des composants dédiés du même dossier (Phase 8).
+ */
 export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceEditorModalProps) {
   const { activeStationId } = useAuth();
   const { serviceCategories, vehicleCategories } = useStationData();
@@ -25,8 +33,11 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
   const [duration, setDuration] = useState(30);
   const [minTeam, setMinTeam] = useState(1);
   const [maxTeam, setMaxTeam] = useState(2);
+  const [requiredSkillLevel, setRequiredSkillLevel] = useState(1);
   const [isActive, setIsActive] = useState(true);
   const [pricesByCat, setPricesByCat] = useState<Record<string, number>>({});
+  const [compatibleIds, setCompatibleIds] = useState<string[]>([]);
+  const [requiredEquipmentIds, setRequiredEquipmentIds] = useState<string[]>([]);
   const [options, setOptions] = useState<ServiceOption[]>([]);
   const [optName, setOptName] = useState('');
   const [optPrice, setOptPrice] = useState(1000);
@@ -43,8 +54,11 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setDuration(editing.estimatedDurationMinutes);
       setMinTeam(editing.requiredTeamSizeMin);
       setMaxTeam(editing.requiredTeamSizeMax);
+      setRequiredSkillLevel(editing.requiredSkillLevel ?? 1);
       setIsActive(editing.isActive);
       setPricesByCat({ ...(editing.pricesByCategory ?? {}) });
+      setCompatibleIds([...(editing.compatibleVehicleCategoryIds ?? [])]);
+      setRequiredEquipmentIds([...(editing.requiredEquipmentIds ?? [])]);
       setOptions([...(editing.options ?? [])]);
     } else {
       setName('');
@@ -54,8 +68,11 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       setDuration(30);
       setMinTeam(1);
       setMaxTeam(2);
+      setRequiredSkillLevel(1);
       setIsActive(true);
       setPricesByCat({});
+      setCompatibleIds([]);
+      setRequiredEquipmentIds([]);
       setOptions([]);
     }
     setOptName('');
@@ -75,6 +92,29 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
     setOptName('');
   };
 
+  const handleCategoryPrice = (vcId: string, val: string) => {
+    setPricesByCat((prev) => {
+      const next = { ...prev };
+      if (val === '') delete next[vcId];
+      else next[vcId] = Math.max(0, Number(val) || 0);
+      return next;
+    });
+  };
+
+  const toggleCompatible = (vcId: string, checked: boolean) => {
+    setCompatibleIds((prev) => (checked ? [...prev, vcId] : prev.filter((x) => x !== vcId)));
+  };
+
+  const toggleRequiredEquipment = (equipmentId: string, checked: boolean) => {
+    setRequiredEquipmentIds((prev) =>
+      checked ? [...prev, equipmentId] : prev.filter((x) => x !== equipmentId),
+    );
+  };
+
+  const removeOption = (id: string) => {
+    setOptions((prev) => prev.filter((x) => x.id !== id));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!activeStationId || !name.trim() || !categoryId) return;
@@ -88,9 +128,11 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
         estimatedDurationMinutes: duration,
         requiredTeamSizeMin: minTeam,
         requiredTeamSizeMax: Math.max(minTeam, maxTeam),
+        requiredSkillLevel,
         basePriceXof,
         pricesByCategory: pricesByCat,
-        compatibleVehicleCategoryIds: editing?.compatibleVehicleCategoryIds ?? [],
+        compatibleVehicleCategoryIds: compatibleIds,
+        requiredEquipmentIds,
         options,
         isActive,
       });
@@ -110,177 +152,59 @@ export function ServiceEditorModal({ open, editing, onClose, onSaved }: ServiceE
       maxWidthClass="max-w-2xl"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="block sm:col-span-2">
-            <span className="text-xs font-medium text-slate-500">Nom</span>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-500">Catégorie</span>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-            >
-              {serviceCategories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-500">Tarif de base (FCFA)</span>
-            <input
-              type="number"
-              min={0}
-              step={500}
-              value={basePriceXof}
-              onChange={(e) => setBasePriceXof(Number(e.target.value) || 0)}
-              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-500">Durée estimée (min)</span>
-            <input
-              type="number"
-              min={5}
-              max={480}
-              value={duration}
-              onChange={(e) => setDuration(Number(e.target.value) || 20)}
-              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="text-xs font-medium text-slate-500">Laveurs min</span>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={minTeam}
-                onChange={(e) => setMinTeam(Number(e.target.value) || 1)}
-                className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-slate-500">Laveurs max</span>
-              <input
-                type="number"
-                min={minTeam}
-                max={5}
-                value={maxTeam}
-                onChange={(e) => setMaxTeam(Number(e.target.value) || minTeam)}
-                className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums"
-              />
-            </label>
-          </div>
-          <label className="block sm:col-span-2">
-            <span className="text-xs font-medium text-slate-500">Description</span>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-            />
-          </label>
-        </div>
+        <ServiceIdentityFields
+          serviceCategories={serviceCategories}
+          name={name}
+          onNameChange={setName}
+          categoryId={categoryId}
+          onCategoryIdChange={setCategoryId}
+          basePriceXof={basePriceXof}
+          onBasePriceXofChange={setBasePriceXof}
+          duration={duration}
+          onDurationChange={setDuration}
+          minTeam={minTeam}
+          onMinTeamChange={setMinTeam}
+          maxTeam={maxTeam}
+          onMaxTeamChange={setMaxTeam}
+          description={description}
+          onDescriptionChange={setDescription}
+        />
 
-        {/* Per-category pricing */}
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Tarifs spécifiques par catégorie de véhicule (FCFA)
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {vehicleCategories.map((vc) => (
-              <label key={vc.id} className="block">
-                <span className="text-[11px] text-slate-500">{vc.name}</span>
-                <input
-                  type="number"
-                  min={0}
-                  step={500}
-                  value={pricesByCat[vc.id] ?? ''}
-                  placeholder={String(basePriceXof)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPricesByCat((prev) => {
-                      const next = { ...prev };
-                      if (val === '') delete next[vc.id];
-                      else next[vc.id] = Math.max(0, Number(val) || 0);
-                      return next;
-                    });
-                  }}
-                  className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums"
-                />
-              </label>
-            ))}
-          </div>
-        </div>
+        <label className="block">
+          <span className="text-xs font-medium text-slate-500">Niveau minimal requis des laveurs</span>
+          <select value={requiredSkillLevel} onChange={(e) => setRequiredSkillLevel(Number(e.target.value))} className="mt-1 w-full min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm">
+            <option value={1}>1 — Confirmé (tout laveur formé)</option>
+            <option value={2}>2 — Expérimenté</option>
+            <option value={3}>3 — Expert uniquement</option>
+          </select>
+        </label>
 
-        {/* Options */}
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Options / suppléments
-          </p>
-          <div className="grid sm:grid-cols-4 gap-2">
-            <input
-              type="text"
-              value={optName}
-              onChange={(e) => setOptName(e.target.value)}
-              placeholder="Nom (ex: Cire brillante)"
-              className="sm:col-span-2 min-h-[38px] px-3 rounded-lg bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-xs"
-            />
-            <input
-              type="number"
-              min={0}
-              step={500}
-              value={optPrice}
-              onChange={(e) => setOptPrice(Number(e.target.value) || 0)}
-              placeholder="+ FCFA"
-              className="min-h-[38px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums"
-            />
-            <div className="flex gap-1.5">
-              <input
-                type="number"
-                min={0}
-                value={optDur}
-                onChange={(e) => setOptDur(Number(e.target.value) || 0)}
-                placeholder="min"
-                className="w-full min-h-[38px] px-2 rounded-lg bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums"
-              />
-              <button
-                type="button"
-                onClick={addOption}
-                className="min-h-[38px] px-3 rounded-lg bg-slate-900 dark:bg-sky-600 text-white cursor-pointer shrink-0"
-                aria-label="Ajouter option"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          {options.map((opt) => (
-            <div
-              key={opt.id}
-              className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#090D14] text-xs"
-            >
-              <span>
-                {opt.name} · +{opt.additionalPriceXof.toLocaleString('fr-FR')} FCFA · +{opt.additionalDurationMinutes} min
-              </span>
-              <button
-                type="button"
-                onClick={() => setOptions((prev) => prev.filter((x) => x.id !== opt.id))}
-                className="text-rose-500 cursor-pointer"
-                aria-label="Supprimer option"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
+        <ServicePricingFields
+          vehicleCategories={vehicleCategories}
+          pricesByCat={pricesByCat}
+          basePriceXof={basePriceXof}
+          onPriceChange={handleCategoryPrice}
+        />
+
+        <ServiceCompatibilityFields
+          vehicleCategories={vehicleCategories}
+          compatibleIds={compatibleIds}
+          onToggle={toggleCompatible}
+          requiredEquipmentIds={requiredEquipmentIds}
+          onToggleEquipment={toggleRequiredEquipment}
+        />
+
+        <ServiceOptionsFields
+          options={options}
+          optName={optName}
+          onOptNameChange={setOptName}
+          optPrice={optPrice}
+          onOptPriceChange={setOptPrice}
+          optDur={optDur}
+          onOptDurChange={setOptDur}
+          onAddOption={addOption}
+          onRemoveOption={removeOption}
+        />
 
         <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
           <input

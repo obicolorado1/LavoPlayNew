@@ -1,4 +1,3 @@
-import { KeyRound, Plus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -6,15 +5,24 @@ import { slideUp } from '../../lib/motion';
 import { getStationCreationAllowance } from '../../lib/saasPlans';
 import { acceptInvitationAtomic } from '../../services/saasRepository';
 import { createStationWithOwner, seedStationPreset } from '../../services/stationRepository';
+import { CreateStationForm } from './CreateStationForm';
+import { JoinStationForm } from './JoinStationForm';
+import { OnboardingModeSwitcher, type OnboardingMode } from './OnboardingModeSwitcher';
 
 interface StationOnboardingProps {
   onClose?: () => void;
 }
 
+/**
+ * Onboarding multi-stations : création d'une nouvelle station (avec
+ * préconfiguration optionnelle) ou jonction par code d'invitation.
+ * Utilisé en plein écran (aucune station) ou en modale (ajout).
+ * Les formulaires vivent dans des composants dédiés (Phase 8).
+ */
 export function StationOnboarding({ onClose }: StationOnboardingProps) {
   const { user, profile, userStations, pendingInviteCode, clearPendingInvite, refreshProfile } =
     useAuth();
-  const [mode, setMode] = useState<'create' | 'join'>(pendingInviteCode ? 'join' : 'create');
+  const [mode, setMode] = useState<OnboardingMode>(pendingInviteCode ? 'join' : 'create');
   const ownedStations = userStations.filter((st) => st.ownerId === user?.uid);
   const creationAllowance = getStationCreationAllowance(ownedStations);
 
@@ -33,6 +41,11 @@ export function StationOnboarding({ onClose }: StationOnboardingProps) {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const handleSelectMode = (next: OnboardingMode) => {
+    setMode(next);
+    setError('');
+  };
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -120,180 +133,38 @@ export function StationOnboarding({ onClose }: StationOnboardingProps) {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#090D14]">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('create');
-            setError('');
-          }}
-          className={`min-h-[38px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-            mode === 'create'
-              ? 'bg-white dark:bg-sky-600 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500'
-          }`}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Nouvelle station</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('join');
-            setError('');
-          }}
-          className={`min-h-[38px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-            mode === 'join'
-              ? 'bg-white dark:bg-sky-600 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500'
-          }`}
-        >
-          <KeyRound className="w-3.5 h-3.5" />
-          <span>Code d’invitation</span>
-        </button>
-      </div>
+      <OnboardingModeSwitcher mode={mode} onSelectMode={handleSelectMode} />
 
       {mode === 'create' ? (
-        <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Nom commercial
-            </span>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Ville</span>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Commune</span>
-              <input
-                type="text"
-                value={commune}
-                onChange={(e) => setCommune(e.target.value)}
-                className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </label>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Téléphone</span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Alerte attente (min)
-              </span>
-              <input
-                type="number"
-                min={5}
-                max={120}
-                value={queueAlertMinutes}
-                onChange={(e) => setQueueAlertMinutes(Number(e.target.value) || 20)}
-                className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums"
-              />
-            </label>
-          </div>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Adresse / Repère</span>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Boulevard Latrille, carrefour…"
-              className="mt-1.5 w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-sm"
-            />
-          </label>
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-800 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includePreset}
-              onChange={(e) => setIncludePreset(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded accent-sky-600"
-            />
-            <span className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                Préconfigurer un catalogue Côte d’Ivoire
-              </strong>{' '}
-              — 5 catégories véhicules, 5 prestations FCFA, 1 forfait, 4 baies et 5 laveurs.
-            </span>
-          </label>
-
-          {!creationAllowance.allowed && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-              {creationAllowance.reason}
-            </div>
-          )}
-
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting || !creationAllowance.allowed}
-            className="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer"
-          >
-            {submitting
-              ? 'Création en cours…'
-              : creationAllowance.allowed
-                ? 'Lancer ma station (Essai 14j)'
-                : `Quota multi-stations atteint (${creationAllowance.ownedCount}/${creationAllowance.maxAllowed})`}
-          </button>
-        </form>
+        <CreateStationForm
+          name={name}
+          onNameChange={setName}
+          city={city}
+          onCityChange={setCity}
+          commune={commune}
+          onCommuneChange={setCommune}
+          phone={phone}
+          onPhoneChange={setPhone}
+          queueAlertMinutes={queueAlertMinutes}
+          onQueueAlertMinutesChange={setQueueAlertMinutes}
+          address={address}
+          onAddressChange={setAddress}
+          includePreset={includePreset}
+          onIncludePresetChange={setIncludePreset}
+          creationAllowance={creationAllowance}
+          error={error}
+          submitting={submitting}
+          onSubmit={(e) => void handleCreate(e)}
+        />
       ) : (
-        <form onSubmit={(e) => void handleJoin(e)} className="space-y-4">
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Code d’invitation
-            </span>
-            <input
-              type="text"
-              required
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="INV-XXXX-XXXX"
-              className="mt-1.5 w-full min-h-[48px] px-3.5 rounded-xl bg-slate-50 dark:bg-[#090D14] border border-slate-200 dark:border-slate-700 text-base font-mono tracking-wider uppercase"
-            />
-          </label>
-          <p className="text-xs text-slate-500">
-            Connecté en tant que <strong>{user?.email}</strong>. Si l’invitation est nominative,
-            elle doit correspondre à cette adresse.
-          </p>
-
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
-          >
-            {submitting ? 'Vérification…' : 'Rejoindre la station'}
-          </button>
-        </form>
+        <JoinStationForm
+          inviteCode={inviteCode}
+          onInviteCodeChange={setInviteCode}
+          userEmail={user?.email}
+          error={error}
+          submitting={submitting}
+          onSubmit={(e) => void handleJoin(e)}
+        />
       )}
     </motion.div>
   );
