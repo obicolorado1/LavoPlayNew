@@ -1,7 +1,7 @@
 import { SIZE_RANK, type Bay, type Employee, type VehicleCategory, type WashOrder } from '../../types/domain';
 import { equipmentLabel } from '../../lib/equipments';
 import { getDayKey, getEmployeeCompletedToday } from '../../lib/format';
-import { type AllocationSuggestion, type OrderAllocationAnalysis, isBayCompatibleWithOrder, isWorkerAvailable, workerCoversSkills, getOrderRequirements } from './compatibility';
+import { type AllocationSuggestion, type OrderAllocationAnalysis, isBayCompatibleWithOrder, isWorkerAvailable, getOrderRequirements, getWorkerSkillLevel, workerMeetsSkillLevels } from './compatibility';
 
 /**
  * Deterministic ResourceAllocationService:
@@ -16,8 +16,9 @@ export function analyzeOrderAllocation(
   employees: Employee[],
   vehicleCategories: VehicleCategory[],
 ): OrderAllocationAnalysis {
-  const { requiredServiceIds, requiredCategoryIds, requiredEquipmentIds, minTeamSize, maxTeamSize } =
+  const { requiredServiceIds, requiredCategoryIds, requiredEquipmentIds, skillRequirements, minTeamSize, maxTeamSize } =
     getOrderRequirements(order);
+  const maxRequiredSkillLevel = Math.max(1, ...skillRequirements.map((r) => r.minLevel));
 
   const compatibleBays = bays.filter(
     (b) => isBayCompatibleWithOrder(b, order, vehicleCategories).ok,
@@ -89,7 +90,7 @@ export function analyzeOrderAllocation(
   function buildCombos(startIdx: number, current: Employee[]) {
     if (candidateTeams.length >= 12) return;
     if (current.length >= minTeamSize && current.length <= targetMax) {
-      if (workerCoversSkills(current, requiredServiceIds)) {
+      if (workerMeetsSkillLevels(current, skillRequirements)) {
         candidateTeams.push([...current]);
       }
     }
@@ -115,7 +116,7 @@ export function analyzeOrderAllocation(
           const wC = teamPool[k];
           if (!wA || !wB || !wC) continue;
           const team = [wA, wB, wC];
-          if (workerCoversSkills(team, requiredServiceIds)) {
+          if (workerMeetsSkillLevels(team, skillRequirements)) {
             candidateTeams.push(team);
           }
         }
@@ -134,7 +135,10 @@ export function analyzeOrderAllocation(
       minTeamSize,
       maxTeamSize,
       suggestions: [],
-      blockingReason: 'Aucun laveur disponible ne couvre toutes les compétences requises.',
+      blockingReason:
+        maxRequiredSkillLevel > 1
+          ? `Aucun laveur disponible n'atteint le niveau requis (expérimenté/expert) pour toutes les prestations.`
+          : 'Aucun laveur disponible ne couvre toutes les compétences requises.',
     };
   }
 
@@ -158,7 +162,18 @@ export function analyzeOrderAllocation(
       const priorityBonus =
         order.priority === 'URGENT' ? 20 : order.priority === 'PRIORITY' ? 10 : 0;
 
-      const score = 50 + sizeFitBonus + specificityBonus + teamBonus + priorityBonus - loadPenalty;
+      const excessLevels = workers.reduce(
+        (sum, w) =>
+          sum +
+          skillRequirements.reduce(
+            (s2, r) => s2 + Math.max(0, getWorkerSkillLevel(w, r.serviceId) - r.minLevel),
+            0,
+          ),
+        0,
+      );
+      const proficiencyBonus = Math.min(15, excessLevels * 3);
+      const score =
+        50 + sizeFitBonus + specificityBonus + teamBonus + priorityBonus + proficiencyBonus - loadPenalty;
 
       // Speed gain estimate when multiple workers share the job
       const speedFactor = workers.length > 1 ? 0.85 : 1;
@@ -180,6 +195,9 @@ export function analyzeOrderAllocation(
         reasons.push(
           `Équipement requis réuni (${requiredEquipmentIds.map(equipmentLabel).join(', ')})`,
         );
+      }
+      if (proficiencyBonus > 0) {
+        reasons.push('Équipe au-dessus du niveau requis');
       }
       if (workers.every((w) => w.currentAssignmentCount === 0)) {
         reasons.push('Équipe immédiatement libre');

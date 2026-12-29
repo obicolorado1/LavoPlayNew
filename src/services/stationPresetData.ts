@@ -84,6 +84,7 @@ export const PRESET_SERVICES = [
     categoryId: 'sc-detail',
     name: 'Shampoing sièges & moquettes',
     requiredEquipmentIds: ['extractor'],
+    requiredSkillLevel: 2,
     description: 'Injection-extraction en profondeur des sièges tissu ou soin cuir.',
     estimatedDurationMinutes: 60,
     requiredTeamSizeMin: 2,
@@ -172,6 +173,7 @@ export const PRESET_EMPLOYEES = [
     lastName: 'Konan',
     phone: '+225 07 01 22 34 56',
     skillServiceIds: ['srv-ext-simple', 'srv-complet', 'srv-moteur'],
+    skillLevels: { 'srv-complet': 2, 'srv-moteur': 2 },
   },
   {
     id: 'emp-ibrahim',
@@ -179,6 +181,7 @@ export const PRESET_EMPLOYEES = [
     lastName: 'Traoré',
     phone: '+225 05 44 12 89 10',
     skillServiceIds: ['srv-int-aspi', 'srv-complet', 'srv-sieges'],
+    skillLevels: { 'srv-sieges': 2 },
   },
   {
     id: 'emp-yao',
@@ -193,6 +196,7 @@ export const PRESET_EMPLOYEES = [
     lastName: 'Diabaté',
     phone: '+225 07 89 65 43 21',
     skillServiceIds: ['srv-sieges', 'srv-moteur', 'srv-complet', 'srv-int-aspi'],
+    skillLevels: { 'srv-sieges': 3, 'srv-moteur': 2 },
   },
   {
     id: 'emp-aya',

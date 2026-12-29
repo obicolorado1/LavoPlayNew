@@ -23,6 +23,8 @@ export interface OrderServiceSnapshot {
    * sur l'historique figé. Absent sur les anciennes commandes.
    */
   requiredEquipmentIds?: string[];
+  /** Niveau minimal requis figé au moment de la commande (§19). */
+  requiredSkillLevel?: number;
   options: { name: string; additionalPriceXof: number; additionalDurationMinutes: number }[];
   subtotalXof: number;
 }

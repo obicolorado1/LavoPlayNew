@@ -353,7 +353,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'categoryId', 'name', 'description', 'estimatedDurationMinutes',
           'requiredTeamSizeMin', 'requiredTeamSizeMax', 'basePriceXof',
-          'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'options',
+          'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'requiredSkillLevel', 'options',
           'isActive', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.categoryId)
@@ -366,6 +366,7 @@ service cloud.firestore {
         && (!('pricesByCategory' in data) || (data.pricesByCategory is map && data.pricesByCategory.size() <= 20))
         && (!('compatibleVehicleCategoryIds' in data) || isStrList(data.compatibleVehicleCategoryIds, 15))
         && (!('requiredEquipmentIds' in data) || isStrList(data.requiredEquipmentIds, 10))
+        && isOptInt(data, 'requiredSkillLevel', 1, 3)
         && (!('options' in data) || (data.options is list && data.options.size() <= 10))
         && data.isActive is bool
         && data.createdAt is timestamp
@@ -426,7 +427,7 @@ service cloud.firestore {
           'isActive', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds',
+          'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels',
           'maxConcurrentAssignments', 'currentAssignmentCount', 'completedTodayCount',
           'lastCompletedDayKey', 'isActive', 'createdAt', 'updatedAt'
         ])
@@ -436,6 +437,7 @@ service cloud.firestore {
         && isOptStr(data, 'photoUrl', 500)
         && data.status in ['AVAILABLE', 'BUSY', 'BREAK', 'ABSENT', 'OFFLINE']
         && isStrList(data.skillServiceIds, 25)
+        && (!('skillLevels' in data) || (data.skillLevels is map && data.skillLevels.size() <= 25))
         && data.maxConcurrentAssignments is int && data.maxConcurrentAssignments >= 1 && data.maxConcurrentAssignments <= 5
         && data.currentAssignmentCount is int && data.currentAssignmentCount >= 0 && data.currentAssignmentCount <= 5
         && isOptInt(data, 'completedTodayCount', 0, 500)
@@ -919,7 +921,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'categoryId', 'name', 'description', 'estimatedDurationMinutes',
             'requiredTeamSizeMin', 'requiredTeamSizeMax', 'basePriceXof',
-            'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'options',
+            'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'requiredSkillLevel', 'options',
             'isActive', 'updatedAt'
           ]);
       }
@@ -988,7 +990,7 @@ service cloud.firestore {
           && isStationNotSuspended(stationId)
           && (
             (hasRole(stationId, ['OWNER', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly([
-              'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds',
+              'firstName', 'lastName', 'phone', 'photoUrl', 'status', 'skillServiceIds', 'skillLevels',
               'maxConcurrentAssignments', 'currentAssignmentCount', 'completedTodayCount',
               'lastCompletedDayKey', 'isActive', 'updatedAt'
             ])) ||

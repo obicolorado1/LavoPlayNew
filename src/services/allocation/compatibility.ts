@@ -89,6 +89,23 @@ export function workerCoversSkills(workers: Employee[], requiredServiceIds: stri
   return requiredServiceIds.every((sid) => covered.has(sid));
 }
 
+/** Niveau effectif d'un laveur sur une prestation (§19) : 0 = non maîtrisée, sinon 1..3. */
+export function getWorkerSkillLevel(worker: Employee, serviceId: string): number {
+  const declared = worker.skillLevels?.[serviceId];
+  if (typeof declared === 'number' && declared >= 1) return Math.min(3, Math.round(declared));
+  return worker.skillServiceIds.includes(serviceId) ? 1 : 0;
+}
+
+/** L'équipe couvre-t-elle chaque prestation au niveau requis (§19) ? */
+export function workerMeetsSkillLevels(
+  workers: Employee[],
+  requirements: { serviceId: string; minLevel: number }[],
+): boolean {
+  return requirements.every((r) =>
+    workers.some((w) => getWorkerSkillLevel(w, r.serviceId) >= r.minLevel),
+  );
+}
+
 /**
  * Exigences déduites du snapshot de commande (services, catégories,
  * tailles d'équipe min/max). Partagé par l'analyse de suggestions et par
@@ -109,5 +126,16 @@ export function getOrderRequirements(order: WashOrder) {
   const requiredEquipmentIds = [
     ...new Set(order.servicesSnapshot.flatMap((s) => s.requiredEquipmentIds ?? [])),
   ];
-  return { requiredServiceIds, requiredCategoryIds, requiredEquipmentIds, minTeamSize, maxTeamSize };
+  const skillRequirements = order.servicesSnapshot.map((s) => ({
+    serviceId: s.serviceId,
+    minLevel: s.requiredSkillLevel ?? 1,
+  }));
+  return {
+    requiredServiceIds,
+    requiredCategoryIds,
+    requiredEquipmentIds,
+    skillRequirements,
+    minTeamSize,
+    maxTeamSize,
+  };
 }

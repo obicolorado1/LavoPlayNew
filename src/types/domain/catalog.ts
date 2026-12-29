@@ -39,6 +39,8 @@ export interface ServiceItem {
   compatibleVehicleCategoryIds?: string[];
   /** Équipements que la baie doit posséder pour cette prestation (§19). */
   requiredEquipmentIds?: string[];
+  /** Niveau de maîtrise minimal requis sur cette prestation (§19) : 1 confirmé, 2 expérimenté, 3 expert. Absent = 1. */
+  requiredSkillLevel?: number;
   options?: ServiceOption[];
   isActive: boolean;
 }
@@ -84,6 +86,8 @@ export interface Employee {
   photoUrl?: string;
   status: EmployeeStatus;
   skillServiceIds: string[];
+  /** Niveau par prestation (§19) : 1 confirmé, 2 expérimenté, 3 expert. Absent pour un service maîtrisé = 1. */
+  skillLevels?: Record<string, number>;
   maxConcurrentAssignments: number;
   currentAssignmentCount: number;
   completedTodayCount?: number;

@@ -135,3 +135,23 @@ describe('équipements requis dans le snapshot (§19)', () => {
     expect(snaps[0]!.requiredEquipmentIds).not.toBe(srv.requiredEquipmentIds);
   });
 });
+
+describe('niveau requis dans le snapshot (§19)', () => {
+  it('fige le niveau requis de la prestation (défaut 1)', () => {
+    const snaps = buildOrderSnapshots({
+      selectedServices: [makeService({ requiredSkillLevel: 2 })],
+      serviceCategories: [makeServiceCategory()],
+      vehicleCategoryId: 'vc-suv',
+      selectedOptionKeys: [],
+    });
+    expect(snaps[0]!.requiredSkillLevel).toBe(2);
+
+    const snapsDefault = buildOrderSnapshots({
+      selectedServices: [makeService()],
+      serviceCategories: [makeServiceCategory()],
+      vehicleCategoryId: 'vc-suv',
+      selectedOptionKeys: [],
+    });
+    expect(snapsDefault[0]!.requiredSkillLevel).toBe(1);
+  });
+});

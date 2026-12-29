@@ -5,9 +5,11 @@
  */
 export {
   getOrderRequirements,
+  getWorkerSkillLevel,
   isBayCompatibleWithOrder,
   isWorkerAvailable,
   workerCoversSkills,
+  workerMeetsSkillLevels,
   type AllocationSuggestion,
   type OrderAllocationAnalysis,
 } from './allocation/compatibility';

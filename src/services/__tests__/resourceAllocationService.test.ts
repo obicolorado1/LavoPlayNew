@@ -134,3 +134,27 @@ describe('équipements de baie (§19)', () => {
     expect(analysis.suggestions[0]!.reasons.join(' ')).toContain('Équipement requis réuni');
   });
 });
+
+describe('niveaux de maîtrise (§19)', () => {
+  const orderLevel2 = () =>
+    makeOrder({ servicesSnapshot: [{ ...makeSnapshot(), requiredSkillLevel: 2 }] });
+
+  it('écarte un laveur confirmé quand un expérimenté est requis', () => {
+    const analysis = analyzeOrderAllocation(orderLevel2(), [makeBay()], [makeEmployee()], cats);
+    expect(analysis.suggestions).toHaveLength(0);
+    expect(analysis.blockingReason).toContain('niveau requis');
+  });
+
+  it('propose le laveur expérimenté', () => {
+    const worker = makeEmployee({ skillLevels: { 'srv-ext': 2 } });
+    const analysis = analyzeOrderAllocation(orderLevel2(), [makeBay()], [worker], cats);
+    expect(analysis.suggestions.length).toBeGreaterThan(0);
+  });
+
+  it('préfère l’expert au confirmé à niveau requis égal (bonus de surqualification)', () => {
+    const confirmed = makeEmployee();
+    const expert = makeEmployee({ id: 'emp-expert', skillLevels: { 'srv-ext': 3 } });
+    const analysis = analyzeOrderAllocation(makeOrder(), [makeBay()], [confirmed, expert], cats);
+    expect(analysis.suggestions[0]!.workers[0]!.id).toBe('emp-expert');
+  });
+});

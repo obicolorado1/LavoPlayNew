@@ -2,7 +2,7 @@ import type { Bay, Employee, VehicleCategory, WashOrder } from '../types/domain'
 import {
   getOrderRequirements,
   isBayCompatibleWithOrder,
-  workerCoversSkills,
+  getWorkerSkillLevel, workerCoversSkills, workerMeetsSkillLevels,
 } from './resourceAllocationService';
 
 export interface AssignmentCompatibilityResult {
@@ -76,7 +76,7 @@ export function validateAssignmentCompatibility(input: {
     }
   }
 
-  const { requiredServiceIds, minTeamSize, maxTeamSize } = getOrderRequirements(order);
+  const { requiredServiceIds, skillRequirements, minTeamSize, maxTeamSize } = getOrderRequirements(order);
 
   if (workers.length < minTeamSize) {
     errors.push(
@@ -93,6 +93,22 @@ export function validateAssignmentCompatibility(input: {
       'Les laveurs sélectionnés ne couvrent pas toutes les compétences requises par les prestations commandées.';
     errors.push(skillsError);
     overridableErrors.push(skillsError);
+  } else if (!workerMeetsSkillLevels(workers, skillRequirements)) {
+    const underLevel = skillRequirements.filter(
+      (r) =>
+        r.minLevel > 1 &&
+        !workers.some((w) => getWorkerSkillLevel(w, r.serviceId) >= r.minLevel),
+    );
+    const names = underLevel
+      .map(
+        (r) =>
+          order.servicesSnapshot.find((s) => s.serviceId === r.serviceId)?.serviceName ??
+          r.serviceId,
+      )
+      .join(', ');
+    const levelError = `Niveau insuffisant pour : ${names} (expérimenté/expert requis — dérogation possible avec motif).`;
+    errors.push(levelError);
+    overridableErrors.push(levelError);
   }
 
   return { ok: errors.length === 0, errors, overridableErrors };

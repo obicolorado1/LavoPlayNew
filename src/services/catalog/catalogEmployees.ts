@@ -7,7 +7,7 @@ export async function saveEmployee(
   stationId: string,
   input: Pick<
     Employee,
-    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'maxConcurrentAssignments' | 'isActive'
+    'firstName' | 'lastName' | 'phone' | 'photoUrl' | 'skillServiceIds' | 'skillLevels' | 'maxConcurrentAssignments' | 'isActive'
   > & { id?: string | undefined; status?: EmployeeStatus | undefined },
 ): Promise<string> {
   const id = input.id || makeId('emp');
@@ -17,6 +17,10 @@ export async function saveEmployee(
     rawPhoto.startsWith('https://') || rawPhoto.startsWith('http://') || rawPhoto.startsWith('/')
       ? rawPhoto
       : '';
+  const safeLevels: Record<string, number> = {};
+  for (const sid of input.skillServiceIds.slice(0, 25)) {
+    safeLevels[sid] = clampInt(input.skillLevels?.[sid], 1, 3);
+  }
   try {
     if (input.id) {
       await updateDoc(ref, {
@@ -25,6 +29,7 @@ export async function saveEmployee(
         phone: clampStr(input.phone, 40),
         photoUrl: safePhoto,
         skillServiceIds: input.skillServiceIds.slice(0, 25),
+        skillLevels: safeLevels,
         maxConcurrentAssignments: clampInt(input.maxConcurrentAssignments, 1, 5),
         isActive: input.isActive,
         updatedAt: serverTimestamp(),
@@ -37,6 +42,7 @@ export async function saveEmployee(
         photoUrl: safePhoto,
         status: input.status ?? 'AVAILABLE',
         skillServiceIds: input.skillServiceIds.slice(0, 25),
+        skillLevels: safeLevels,
         maxConcurrentAssignments: clampInt(input.maxConcurrentAssignments, 1, 5),
         currentAssignmentCount: 0,
         completedTodayCount: 0,

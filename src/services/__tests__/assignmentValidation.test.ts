@@ -138,3 +138,31 @@ describe('validation transactionnelle d’affectation (A1 / Phase 5)', () => {
     expect(result.ok).toBe(true);
   });
 });
+
+describe('niveaux de maîtrise requis (§19)', () => {
+  const orderLevel2 = () =>
+    makeOrder({ servicesSnapshot: [{ ...makeSnapshot(), requiredSkillLevel: 2 }] });
+
+  it('refuse un laveur confirmé quand un expérimenté est requis (erreur dérogable)', () => {
+    const result = validateAssignmentCompatibility({
+      order: orderLevel2(),
+      bay: makeBay(),
+      workers: [makeEmployee()],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/Niveau insuffisant/);
+    expect(result.overridableErrors.join(' ')).toMatch(/Niveau insuffisant/);
+  });
+
+  it('accepte un laveur expérimenté sur la prestation', () => {
+    const result = validateAssignmentCompatibility({
+      order: orderLevel2(),
+      bay: makeBay(),
+      workers: [makeEmployee({ skillLevels: { 'srv-ext': 2 } })],
+      vehicleCategories: cats,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+  });
+});
