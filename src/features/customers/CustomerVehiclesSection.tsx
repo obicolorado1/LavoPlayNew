@@ -145,6 +145,7 @@ export function CustomerVehiclesSection({
                   <span className="block text-slate-500">
                     {vehicleCategories.find((c) => c.id === v.vehicleCategoryId)?.name || 'Catégorie'}
                     {v.registrationNumber ? <span className="font-mono"> · {v.registrationNumber}</span> : ''}
+                    {v.visitCount ? <span> · {v.visitCount} visite{v.visitCount > 1 ? 's' : ''}</span> : ''}
                   </span>
                 </span>
                 {canManage && <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0" />}

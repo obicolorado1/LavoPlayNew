@@ -458,7 +458,7 @@ service cloud.firestore {
 
     function isValidVehicle(data) {
       return data.keys().hasAll(['vehicleCategoryId', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['customerId', 'vehicleCategoryId', 'registrationNumber', 'brand', 'model', 'color', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['customerId', 'vehicleCategoryId', 'registrationNumber', 'brand', 'model', 'color', 'notes', 'visitCount', 'createdAt', 'updatedAt'])
         && isOptStr(data, 'customerId', 128)
         && isValidId(data.vehicleCategoryId)
         && isOptStr(data, 'registrationNumber', 30)
@@ -466,6 +466,7 @@ service cloud.firestore {
         && isOptStr(data, 'model', 60)
         && isOptStr(data, 'color', 40)
         && isOptStr(data, 'notes', 240)
+        && isOptInt(data, 'visitCount', 0, 1000000)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -1028,7 +1029,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && hasRole(stationId, ['OWNER', 'MANAGER', 'RECEPTIONIST'])
           && isStationNotSuspended(stationId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'vehicleCategoryId', 'registrationNumber', 'brand', 'model', 'color', 'notes', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'vehicleCategoryId', 'registrationNumber', 'brand', 'model', 'color', 'notes', 'visitCount', 'updatedAt']);
       }
 
       match /washOrders/{orderId} {

@@ -106,4 +106,6 @@ export interface Vehicle {
   model?: string;
   color?: string;
   notes?: string;
+  /** Nombre de lavages liés à ce véhicule (incrémenté par la création de commande). */
+  visitCount?: number;
 }

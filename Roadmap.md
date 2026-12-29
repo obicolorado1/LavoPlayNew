@@ -3037,8 +3037,16 @@ et annule le lien dès édition manuelle ; hook dédié
 la fiche client — liste, ajout, édition (lecture seule pour le
 laveur, conformément aux règles ; pas de suppression, les règles ne
 l'autorisent pas). Tests **61/61** (+3 `vehicleDisplayLabel`) ;
-lint/build ✅ précache 60 entrées. Non modélisé (assumé) : visites
-par véhicule, compétences fines, quarts, équipements de baie (§19).
+lint/build ✅ précache 60 entrées. **Finitions A6 (2026-12-28)** : compteur de visites par véhicule
+(`Vehicle.visitCount`, règles `vehicles` étendues) incrémenté en
+best-effort **après** la transaction de création — sûr avant comme
+après déploiement des règles (un refus perd l'incrément, jamais la
+commande) ; création automatique du véhicule à la réception pour un
+client existant en saisie libre (en ligne et au rejeu hors ligne),
+anti-doublon par plaque normalisée (`createVehicleIfAbsent` +
+`hasVehicleWithPlate`, +2 tests → **63/63**) ; compteur affiché dans
+la fiche client. Reste non modélisé (assumé, §19) : compétences
+fines, quarts, équipements de baie structurés.
 
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,

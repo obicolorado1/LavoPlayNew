@@ -1,4 +1,4 @@
-import { doc, increment, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, increment, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../../lib/firebase';
 import { clampInt, clampStr, formatTicketNumber } from '../../lib/format';
 import { getPeriodKey, getStationLockMessage, isStationSuspended, SAAS_PLANS } from '../../lib/saasPlans';
@@ -39,7 +39,7 @@ export async function createWashOrderAtomic(
   const nowMs = Date.now();
 
   try {
-    return await runTransaction(db, async (tx) => {
+    const result = await runTransaction(db, async (tx) => {
       if (safeKey) {
         const existingSnap = await tx.get(orderRef);
         if (existingSnap.exists()) {
@@ -189,6 +189,23 @@ export async function createWashOrderAtomic(
 
       return { id: orderId, ticketNumber, queueSequence: queueSeq };
     });
+
+    // A6 finitions : compteur de visites du véhicule lié, en
+    // best-effort hors transaction. Les règles limitent les champs
+    // modifiables sur `vehicles` (visitCount déployé séparément) :
+    // un échec ici ne doit jamais faire échouer une commande déjà
+    // confirmée — on perd seulement l'incrément.
+    if (input.vehicleId && !result.deduplicated) {
+      try {
+        await updateDoc(doc(db, 'stations', input.stationId, 'vehicles', input.vehicleId), {
+          visitCount: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Ignoré volontairement (règles non encore déployées, etc.).
+      }
+    }
+    return result;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `stations/${input.stationId}/washOrders`);
   }

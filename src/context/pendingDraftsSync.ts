@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import type { Dispatch, SetStateAction } from 'react';
 import { logSyncJournal, offlineDb } from '../lib/offlineDb';
 import { backoffDelayMs, selectDraftsToSync } from '../lib/pendingDraftsSyncPolicy';
+import { createVehicleIfAbsent } from '../services/crmRepository';
 import { createWashOrderAtomic } from '../services/operationsRepository';
 
 /** Paramètres de la synchronisation des brouillons hors ligne (Phase 8/9). */
@@ -85,6 +86,24 @@ export async function syncPendingDraftsNow(
           attempts,
           atMs: Date.now(),
         });
+        // A6 finitions : même création best-effort du véhicule au rejeu
+        // d'un brouillon saisi librement pour un client existant.
+        if (
+          draft.customerId &&
+          !draft.vehicleId &&
+          (draft.registrationNumber || draft.vehicleLabel !== draft.vehicleCategoryName)
+        ) {
+          try {
+            await createVehicleIfAbsent(activeStationId, {
+              customerId: draft.customerId,
+              vehicleCategoryId: draft.vehicleCategoryId,
+              registrationNumber: draft.registrationNumber,
+              brand: draft.vehicleLabel,
+            });
+          } catch {
+            // Ignoré : la commande est déjà confirmée côté serveur.
+          }
+        }
       } catch (err) {
         failed++;
         const message = err instanceof Error ? err.message : 'Erreur de synchronisation';

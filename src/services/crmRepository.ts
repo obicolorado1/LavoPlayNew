@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db, handleFirestoreError, makeId, OperationType } from '../lib/firebase';
 import { clampInt, clampStr } from '../lib/format';
-import { vehicleDisplayLabel } from '../lib/vehicleLabel';
+import { hasVehicleWithPlate, vehicleDisplayLabel } from '../lib/vehicleLabel';
 import type { Customer, Vehicle, VehicleSizeClass } from '../types/domain';
 
 export async function saveCustomer(
@@ -65,6 +65,32 @@ export async function saveVehicle(
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `stations/${stationId}/vehicles/${id}`);
   }
+}
+
+/**
+ * Crée le véhicule saisi librement à la réception pour un client
+ * existant, sauf si un de ses véhicules porte déjà cette plaque
+ * (A6 finitions). Retourne true si un véhicule a été créé.
+ * Best-effort côté appelants : toute erreur doit être ignorée,
+ * la commande étant déjà confirmée côté serveur.
+ */
+export async function createVehicleIfAbsent(
+  stationId: string,
+  input: { customerId: string; vehicleCategoryId: string; registrationNumber: string; brand: string },
+): Promise<boolean> {
+  if (hasVehicleWithPlate(await listVehiclesByCustomer(stationId, input.customerId), input.registrationNumber)) {
+    return false;
+  }
+  await saveVehicle(stationId, {
+    customerId: input.customerId,
+    vehicleCategoryId: input.vehicleCategoryId,
+    registrationNumber: input.registrationNumber.trim().toUpperCase(),
+    brand: input.brand.trim(),
+    model: '',
+    color: '',
+    notes: '',
+  });
+  return true;
 }
 
 /** Véhicules enregistrés d'un client (sélecteur de l'assistant, A6). */

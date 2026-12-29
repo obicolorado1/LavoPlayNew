@@ -4,6 +4,7 @@ import { useStationData } from '../../context/StationDataContext';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { buildOrderSnapshots, computePackageDiscount } from '../../services/pricingService';
 import type { OrderServiceSnapshot } from '../../types/domain';
+import { createVehicleIfAbsent } from '../../services/crmRepository';
 import { submitWashOrder } from './submitNewWashDraft';
 import { useNewWashForm } from './useNewWashForm';
 import { useWizardVehicles } from './useWizardVehicles';
@@ -135,10 +136,33 @@ export function useNewWashWizard({
       if (res.kind === 'offline-draft') {
         onCreated?.('Brouillon enregistré hors ligne (synchronisation en attente).');
       } else {
+        // A6 finitions : client existant + véhicule saisi librement ->
+        // on enregistre le véhicule pour la prochaine fois (best-effort).
+        let vehicleNote = '';
+        if (
+          !res.deduplicated &&
+          form.customerMode === 'existing' &&
+          !form.selectedVehicleId &&
+          activeStationId &&
+          (form.brandModel.trim() || form.registrationNumber.trim())
+        ) {
+          try {
+            const createdVehicle = await createVehicleIfAbsent(activeStationId, {
+              customerId: form.selectedCustomerId,
+              vehicleCategoryId: form.effVehCat.id,
+              registrationNumber: form.registrationNumber,
+              brand: form.brandModel.trim(),
+            });
+            if (createdVehicle) vehicleNote = ' · véhicule enregistré';
+          } catch {
+            // Best-effort : la commande est déjà créée côté serveur.
+          }
+        }
         onCreated?.(
-          res.deduplicated
+          (res.deduplicated
             ? `Ticket ${res.ticketNumber} déjà enregistré (doublon évité).`
-            : `Ticket ${res.ticketNumber} ajouté en file (séquence #${res.queueSequence}).`,
+            : `Ticket ${res.ticketNumber} ajouté en file (séquence #${res.queueSequence}).`) +
+            vehicleNote,
         );
       }
       resetAndClose();

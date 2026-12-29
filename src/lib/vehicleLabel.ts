@@ -12,3 +12,17 @@ export function vehicleDisplayLabel(
   if (parts.length > 0) return parts.join(' ');
   return v.registrationNumber || 'Véhicule';
 }
+
+/**
+ * Un véhicule du client porte-t-il déjà cette immatriculation
+ * (comparaison normalisée) ? Sert à éviter les doublons lors de la
+ * création automatique à la réception (A6 finitions).
+ */
+export function hasVehicleWithPlate(
+  vehicles: Pick<Vehicle, 'registrationNumber'>[],
+  plate: string,
+): boolean {
+  const normalized = plate.trim().toUpperCase();
+  if (!normalized) return false;
+  return vehicles.some((v) => (v.registrationNumber || '').toUpperCase() === normalized);
+}
