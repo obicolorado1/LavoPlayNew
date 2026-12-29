@@ -3128,3 +3128,17 @@ Preset : icônes par défaut pour les nouvelles stations
 clés modifiables) et cas ajouté à la suite émulateur (22 tests).
 Lint ✅, 77/77 ✅, build ✅. ⚠️ L'édition d'icône/image en production
 exige le déploiement des règles (action externe déjà en attente).
+
+**Glisser-déposer desktop de la file (§7.6, 2026-12-28)** : les cartes de
+la file sont glissables à la souris (`draggable` HTML5, poignée visible
+en desktop) et se déposent sur une autre carte de même priorité —
+surbrillance de la cible, source atténuée. Le dépôt réutilise la
+transaction d'échange existante (`swapQueueOrder` : séquences échangées
+et événements `QUEUE_REORDERED` historisés ; le geste de dépôt tient
+lieu de confirmation, comme le clic des boutons). Même garde que les
+boutons ↑↓ via le helper pur `resolveQueueDragSwap` (dépôt sur soi-même,
+commande inconnue ou priorité différente = ignoré silencieusement) ;
+boutons ↑↓ inchangés pour le mobile, où le glisser HTML5 ne se déclenche
+pas. Tests unitaires **80/80** (+3 file), cas émulateur d'échange ajouté
+(suite à 23 tests). Lint/build ✅. Aucune règle nouvelle : le swap
+n'écrit que `queueSequence`, déjà autorisé.

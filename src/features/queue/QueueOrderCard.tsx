@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { motion } from 'motion/react';
 import { formatDuration, formatXof } from '../../lib/format';
 import type { QueueEntryView } from '../../services/queueService';
@@ -17,6 +17,12 @@ interface QueueOrderCardProps {
   onReorder: (index: number, direction: -1 | 1) => Promise<void>;
   onCyclePriority: (order: WashOrder) => Promise<void>;
   onAssign: (order: WashOrder) => void;
+  isDragging: boolean;
+  isDragOver: boolean;
+  onDragStart: (orderId: string) => void;
+  onDragOver: (orderId: string) => void;
+  onDrop: (orderId: string) => void;
+  onDragEnd: () => void;
 }
 
 /** Carte d'un véhicule en attente : position, attente, ressources prêtes et actions file. */
@@ -29,6 +35,12 @@ export function QueueOrderCard({
   onReorder,
   onCyclePriority,
   onAssign,
+  isDragging,
+  isDragOver,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
 }: QueueOrderCardProps) {
   const { order, position, waitMinutes, isLate, estimatedStartMinutes, analysis } = item;
   const prioMeta = PRIORITY_META[order.priority];
@@ -41,11 +53,36 @@ export function QueueOrderCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97 }}
-      className="p-4 lg:p-5 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 transition-colors"
+      className={`p-4 lg:p-5 rounded-2xl bg-white dark:bg-[#111827] border transition-colors ${
+        isDragOver
+          ? 'border-sky-500 ring-2 ring-sky-500/60'
+          : 'border-slate-200 dark:border-slate-800'
+      } ${isDragging ? 'opacity-50' : ''}`}
     >
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div
+        draggable={!busy}
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', order.id);
+          onDragStart(order.id);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          onDragOver(order.id);
+        }}
+        onDragEnd={() => onDragEnd()}
+        onDrop={(e) => {
+          e.preventDefault();
+          onDrop(order.id);
+        }}
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-grab active:cursor-grabbing"
+      >
         {/* Left: Position + Ticket + Vehicle */}
         <div className="flex items-start gap-3.5 min-w-0">
+          <span className="hidden lg:inline-flex pt-3 text-slate-400 dark:text-slate-600" aria-hidden="true">
+            <GripVertical className="w-4 h-4" />
+          </span>
           <button
             type="button"
             onClick={() => onOpenOrder(order.id)}

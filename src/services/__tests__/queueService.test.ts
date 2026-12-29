@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueueViews, describeQueueSwap, sortQueuedOrders } from '../queueService';
+import { buildQueueViews, describeQueueSwap, resolveQueueDragSwap, sortQueuedOrders } from '../queueService';
 import { makeBay, makeEmployee, makeOrder, NOW } from './fixtures';
 
 describe('file d’attente (§7)', () => {
@@ -80,5 +80,30 @@ describe('historisation du réordonnancement (§7.6)', () => {
     expect(descA).toContain('1 → 2');
     expect(descB).toContain('LAV-2026-0001');
     expect(descB).toContain('2 → 1');
+  });
+});
+
+describe('glisser-déposer desktop de la file (§7.6)', () => {
+  const orders = [
+    makeOrder({ id: 'a', queueSequence: 1 }),
+    makeOrder({ id: 'b', queueSequence: 2 }),
+    makeOrder({ id: 'c', queueSequence: 3 }),
+    makeOrder({ id: 'urgent', queueSequence: 9, priority: 'URGENT' }),
+  ];
+
+  it('autorise l’échange entre commandes de même priorité, même non adjacentes', () => {
+    expect(resolveQueueDragSwap(orders, 'a', 'c')).toEqual({ fromId: 'a', toId: 'c' });
+    expect(resolveQueueDragSwap(orders, 'c', 'b')).toEqual({ fromId: 'c', toId: 'b' });
+  });
+
+  it('refuse le dépôt sur soi-même ou sur une commande inconnue', () => {
+    expect(resolveQueueDragSwap(orders, 'a', 'a')).toBeNull();
+    expect(resolveQueueDragSwap(orders, 'a', 'inconnue')).toBeNull();
+    expect(resolveQueueDragSwap(orders, 'inconnue', 'b')).toBeNull();
+  });
+
+  it('refuse le dépôt entre priorités différentes (même garde que les boutons ↑↓)', () => {
+    expect(resolveQueueDragSwap(orders, 'urgent', 'a')).toBeNull();
+    expect(resolveQueueDragSwap(orders, 'a', 'urgent')).toBeNull();
   });
 });

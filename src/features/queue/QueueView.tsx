@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useStationData } from '../../context/StationDataContext';
 import { useNowTick } from '../../hooks/useNowTick';
 import { swapQueueOrder, updateOrderPriority } from '../../services/operationsRepository';
-import { buildQueueViews } from '../../services/queueService';
+import { buildQueueViews, resolveQueueDragSwap } from '../../services/queueService';
 import { analyzeOrderAllocation } from '../../services/resourceAllocationService';
 import { PRIORITY_META } from '../../services/washWorkflowService';
 import type { PriorityLevel, WashOrder } from '../../types/domain';
@@ -35,6 +35,8 @@ export function QueueView({
   const [sortBy, setSortBy] = useState<QueueSort>('priority');
   const [assigningOrder, setAssigningOrder] = useState<WashOrder | null>(null);
   const [busyId, setBusyId] = useState('');
+  const [draggedId, setDraggedId] = useState('');
+  const [dragOverId, setDragOverId] = useState('');
 
   const alertMinutes = station?.queueAlertMinutes ?? 20;
 
@@ -103,6 +105,28 @@ export function QueueView({
     }
   };
 
+  // Glisser-déposer desktop (§7.6) : le dépôt échange les séquences via la
+  // même transaction historisée que les boutons ↑↓ (mobile inchangé).
+  const handleDragDrop = async (targetId: string) => {
+    const swap = resolveQueueDragSwap(
+      filteredQueue.map((i) => i.order),
+      draggedId,
+      targetId,
+    );
+    setDraggedId('');
+    setDragOverId('');
+    if (!swap || !activeStationId || !user) return;
+    const a = filteredQueue.find((i) => i.order.id === swap.fromId)?.order;
+    const b = filteredQueue.find((i) => i.order.id === swap.toId)?.order;
+    if (!a || !b) return;
+    setBusyId(a.id);
+    try {
+      await swapQueueOrder(activeStationId, a, b, { userId: user.uid, userName: actorDisplayName });
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const handleCyclePriority = async (order: WashOrder) => {
     if (!activeStationId || !user) return;
     const next: PriorityLevel =
@@ -162,6 +186,15 @@ export function QueueView({
                 onReorder={handleReorder}
                 onCyclePriority={handleCyclePriority}
                 onAssign={setAssigningOrder}
+                isDragging={draggedId === item.order.id}
+                isDragOver={dragOverId === item.order.id && draggedId !== item.order.id && draggedId !== ''}
+                onDragStart={setDraggedId}
+                onDragOver={setDragOverId}
+                onDrop={(id) => void handleDragDrop(id)}
+                onDragEnd={() => {
+                  setDraggedId('');
+                  setDragOverId('');
+                }}
               />
             ))}
           </AnimatePresence>
