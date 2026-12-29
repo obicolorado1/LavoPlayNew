@@ -88,6 +88,7 @@ export function buildOrderSnapshots(input: BuildSnapshotsInput): OrderServiceSna
         requiredTeamSizeMin: srv.requiredTeamSizeMin,
         requiredTeamSizeMax: srv.requiredTeamSizeMax,
         compatibleVehicleCategoryIds: [...(srv.compatibleVehicleCategoryIds ?? [])],
+        requiredEquipmentIds: [...(srv.requiredEquipmentIds ?? [])],
         options: chosenOpts.map((o) => ({
           name: o.name,
           additionalPriceXof: o.additionalPriceXof,

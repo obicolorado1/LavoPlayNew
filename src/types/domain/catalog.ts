@@ -37,6 +37,8 @@ export interface ServiceItem {
   basePriceXof: number;
   pricesByCategory?: Record<string, number>;
   compatibleVehicleCategoryIds?: string[];
+  /** Équipements que la baie doit posséder pour cette prestation (§19). */
+  requiredEquipmentIds?: string[];
   options?: ServiceOption[];
   isActive: boolean;
 }
@@ -61,6 +63,8 @@ export interface Bay {
   compatibleServiceCategoryIds: string[];
   compatibleVehicleCategoryIds: string[];
   equipmentLabel?: string;
+  /** Équipements structurés installés (§19) ; absent = aucun contrôle. */
+  equipmentIds?: string[];
   currentWashOrderId?: string;
   currentTicketNumber?: string;
   currentVehicleLabel?: string;

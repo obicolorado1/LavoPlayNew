@@ -74,6 +74,7 @@ export async function saveServiceItem(
       basePriceXof: clampInt(input.basePriceXof, 0, 5000000),
       pricesByCategory: input.pricesByCategory ?? {},
       compatibleVehicleCategoryIds: (input.compatibleVehicleCategoryIds ?? []).slice(0, 15),
+      requiredEquipmentIds: (input.requiredEquipmentIds ?? []).slice(0, 10),
       options: (input.options ?? []).slice(0, 10),
       isActive: input.isActive,
       updatedAt: serverTimestamp(),

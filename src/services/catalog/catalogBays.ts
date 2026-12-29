@@ -50,7 +50,7 @@ export async function saveBay(
   stationId: string,
   input: Pick<
     Bay,
-    'name' | 'code' | 'description' | 'vehicleSizeLimit' | 'isActive' | 'compatibleServiceCategoryIds' | 'compatibleVehicleCategoryIds' | 'equipmentLabel'
+    'name' | 'code' | 'description' | 'vehicleSizeLimit' | 'isActive' | 'compatibleServiceCategoryIds' | 'compatibleVehicleCategoryIds' | 'equipmentLabel' | 'equipmentIds'
   > & { id?: string | undefined; status?: BayStatus | undefined },
 ): Promise<string> {
   const id = input.id || makeId('bay');
@@ -70,6 +70,7 @@ export async function saveBay(
           compatibleServiceCategoryIds: input.compatibleServiceCategoryIds.slice(0, 15),
           compatibleVehicleCategoryIds: input.compatibleVehicleCategoryIds.slice(0, 15),
           equipmentLabel: clampStr(input.equipmentLabel, 160),
+          equipmentIds: (input.equipmentIds ?? []).slice(0, 10),
           updatedAt: serverTimestamp(),
         };
 
@@ -104,6 +105,7 @@ export async function saveBay(
         compatibleServiceCategoryIds: input.compatibleServiceCategoryIds.slice(0, 15),
         compatibleVehicleCategoryIds: input.compatibleVehicleCategoryIds.slice(0, 15),
         equipmentLabel: clampStr(input.equipmentLabel, 160),
+        equipmentIds: (input.equipmentIds ?? []).slice(0, 10),
         ...EMPTY_BAY_OCCUPANCY,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

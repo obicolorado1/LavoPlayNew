@@ -21,6 +21,7 @@ export const PRESET_SERVICES = [
     id: 'srv-ext-simple',
     categoryId: 'sc-ext',
     name: 'Lavage extérieur express',
+    requiredEquipmentIds: ['high_pressure'],
     description: 'Prélavage mousse, haute pression, jantes et séchage microfibre.',
     estimatedDurationMinutes: 20,
     requiredTeamSizeMin: 1,
@@ -41,6 +42,7 @@ export const PRESET_SERVICES = [
     id: 'srv-int-aspi',
     categoryId: 'sc-int',
     name: 'Nettoyage intérieur & tapis',
+    requiredEquipmentIds: ['vacuum'],
     description: 'Aspiration complète, dépoussiérage tableau de bord, vitres et tapis.',
     estimatedDurationMinutes: 25,
     requiredTeamSizeMin: 1,
@@ -60,6 +62,7 @@ export const PRESET_SERVICES = [
     id: 'srv-complet',
     categoryId: 'sc-comp',
     name: 'Lavage complet',
+    requiredEquipmentIds: ['high_pressure', 'vacuum'],
     description: 'Extérieur haute pression + intérieur complet + brillance pneus.',
     estimatedDurationMinutes: 40,
     requiredTeamSizeMin: 1,
@@ -80,6 +83,7 @@ export const PRESET_SERVICES = [
     id: 'srv-sieges',
     categoryId: 'sc-detail',
     name: 'Shampoing sièges & moquettes',
+    requiredEquipmentIds: ['extractor'],
     description: 'Injection-extraction en profondeur des sièges tissu ou soin cuir.',
     estimatedDurationMinutes: 60,
     requiredTeamSizeMin: 2,
@@ -97,6 +101,7 @@ export const PRESET_SERVICES = [
     id: 'srv-moteur',
     categoryId: 'sc-detail',
     name: 'Dégraissage moteur',
+    requiredEquipmentIds: ['high_pressure'],
     description: 'Protection des connectiques, dégraissage vapeur et dressing plastiques.',
     estimatedDurationMinutes: 30,
     requiredTeamSizeMin: 1,
@@ -128,6 +133,7 @@ export const PRESET_BAYS = [
     vehicleSizeLimit: 'L',
     compatibleServiceCategoryIds: ['sc-ext', 'sc-comp'],
     equipmentLabel: 'Kärcher HP · Canon à mousse',
+    equipmentIds: ['high_pressure', 'foam_cannon'],
   },
   {
     id: 'bay-02',
@@ -136,6 +142,7 @@ export const PRESET_BAYS = [
     vehicleSizeLimit: 'XL',
     compatibleServiceCategoryIds: ['sc-ext', 'sc-int', 'sc-comp'],
     equipmentLabel: 'HP · Aspirateur industriel · Soufflette',
+    equipmentIds: ['high_pressure', 'vacuum', 'air_blow'],
   },
   {
     id: 'bay-03',
@@ -144,6 +151,7 @@ export const PRESET_BAYS = [
     vehicleSizeLimit: 'L',
     compatibleServiceCategoryIds: ['sc-int', 'sc-comp'],
     equipmentLabel: 'Double aspirateur · Vapeur sèche',
+    equipmentIds: ['vacuum', 'steam'],
   },
   {
     id: 'bay-04',
@@ -152,6 +160,7 @@ export const PRESET_BAYS = [
     vehicleSizeLimit: 'XL',
     compatibleServiceCategoryIds: ['sc-ext', 'sc-int', 'sc-comp', 'sc-detail'],
     equipmentLabel: 'Injecteur-extracteur · Lustreuse · LED',
+    equipmentIds: ['extractor', 'polisher'],
   },
 ];
 

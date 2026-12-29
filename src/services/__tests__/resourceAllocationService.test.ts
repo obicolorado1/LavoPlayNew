@@ -114,3 +114,23 @@ describe('plan d’affectation automatique (§8.7)', () => {
     expect(new Set(plan.map((p) => p.suggestion.bay.id)).size).toBe(plan.length);
   });
 });
+
+describe('équipements de baie (§19)', () => {
+  const orderWithHp = () =>
+    makeOrder({ servicesSnapshot: [{ ...makeSnapshot(), requiredEquipmentIds: ['high_pressure'] }] });
+
+  it('écarte une baie sans l’équipement requis et explique le blocage', () => {
+    const analysis = analyzeOrderAllocation(orderWithHp(), [makeBay()], [makeEmployee()], cats);
+    expect(analysis.suggestions).toHaveLength(0);
+    expect(analysis.requiredEquipmentIds).toEqual(['high_pressure']);
+    expect(analysis.blockingReason).toContain('équipement requis');
+    expect(analysis.blockingReason).toContain('Haute pression');
+  });
+
+  it('propose la baie équipée avec la raison correspondante', () => {
+    const bay = makeBay({ equipmentIds: ['high_pressure'] });
+    const analysis = analyzeOrderAllocation(orderWithHp(), [bay], [makeEmployee()], cats);
+    expect(analysis.suggestions.length).toBeGreaterThan(0);
+    expect(analysis.suggestions[0]!.reasons.join(' ')).toContain('Équipement requis réuni');
+  });
+});

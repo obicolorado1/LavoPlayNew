@@ -17,6 +17,12 @@ export interface OrderServiceSnapshot {
    * commande, sans relire le catalogue. Absent sur les anciennes commandes.
    */
   compatibleVehicleCategoryIds?: string[];
+  /**
+   * Copie des équipements requis de la prestation au moment de la commande
+   * (§19) : le validateur d'affectation revérifie l'équipement de la baie
+   * sur l'historique figé. Absent sur les anciennes commandes.
+   */
+  requiredEquipmentIds?: string[];
   options: { name: string; additionalPriceXof: number; additionalDurationMinutes: number }[];
   subtotalXof: number;
 }

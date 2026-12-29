@@ -121,3 +121,17 @@ describe('remise forfaitaire (§4.5)', () => {
     expect(computePackageDiscount(snaps, makePackage({ priceXof: 9000 }))).toBe(0);
   });
 });
+
+describe('équipements requis dans le snapshot (§19)', () => {
+  it('fige une copie indépendante des équipements requis de la prestation', () => {
+    const srv = makeService({ requiredEquipmentIds: ['vacuum'] });
+    const snaps = buildOrderSnapshots({
+      selectedServices: [srv],
+      serviceCategories: [makeServiceCategory()],
+      vehicleCategoryId: 'vc-suv',
+      selectedOptionKeys: [],
+    });
+    expect(snaps[0]!.requiredEquipmentIds).toEqual(['vacuum']);
+    expect(snaps[0]!.requiredEquipmentIds).not.toBe(srv.requiredEquipmentIds);
+  });
+});

@@ -353,7 +353,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'categoryId', 'name', 'description', 'estimatedDurationMinutes',
           'requiredTeamSizeMin', 'requiredTeamSizeMax', 'basePriceXof',
-          'pricesByCategory', 'compatibleVehicleCategoryIds', 'options',
+          'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'options',
           'isActive', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.categoryId)
@@ -365,6 +365,7 @@ service cloud.firestore {
         && data.basePriceXof is int && data.basePriceXof >= 0 && data.basePriceXof <= 5000000
         && (!('pricesByCategory' in data) || (data.pricesByCategory is map && data.pricesByCategory.size() <= 20))
         && (!('compatibleVehicleCategoryIds' in data) || isStrList(data.compatibleVehicleCategoryIds, 15))
+        && (!('requiredEquipmentIds' in data) || isStrList(data.requiredEquipmentIds, 10))
         && (!('options' in data) || (data.options is list && data.options.size() <= 10))
         && data.isActive is bool
         && data.createdAt is timestamp
@@ -391,7 +392,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'code', 'description', 'vehicleSizeLimit', 'status', 'isActive',
-          'compatibleServiceCategoryIds', 'compatibleVehicleCategoryIds', 'equipmentLabel',
+          'compatibleServiceCategoryIds', 'compatibleVehicleCategoryIds', 'equipmentLabel', 'equipmentIds',
           'currentWashOrderId', 'currentTicketNumber', 'currentVehicleLabel',
           'currentRegistration', 'currentWorkerNames', 'assignedAtMs', 'startedAtMs',
           'estimatedDurationMinutes', 'createdAt', 'updatedAt'
@@ -405,6 +406,7 @@ service cloud.firestore {
         && isStrList(data.compatibleServiceCategoryIds, 15)
         && isStrList(data.compatibleVehicleCategoryIds, 15)
         && isOptStr(data, 'equipmentLabel', 160)
+        && (!('equipmentIds' in data) || isStrList(data.equipmentIds, 10))
         && isOptStr(data, 'currentWashOrderId', 128)
         && isOptStr(data, 'currentTicketNumber', 40)
         && isOptStr(data, 'currentVehicleLabel', 120)
@@ -917,7 +919,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'categoryId', 'name', 'description', 'estimatedDurationMinutes',
             'requiredTeamSizeMin', 'requiredTeamSizeMax', 'basePriceXof',
-            'pricesByCategory', 'compatibleVehicleCategoryIds', 'options',
+            'pricesByCategory', 'compatibleVehicleCategoryIds', 'requiredEquipmentIds', 'options',
             'isActive', 'updatedAt'
           ]);
       }
@@ -957,7 +959,7 @@ service cloud.firestore {
           && (
             (hasRole(stationId, ['OWNER', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'code', 'description', 'vehicleSizeLimit', 'status', 'isActive',
-              'compatibleServiceCategoryIds', 'compatibleVehicleCategoryIds', 'equipmentLabel',
+              'compatibleServiceCategoryIds', 'compatibleVehicleCategoryIds', 'equipmentLabel', 'equipmentIds',
               'currentWashOrderId', 'currentTicketNumber', 'currentVehicleLabel',
               'currentRegistration', 'currentWorkerNames', 'assignedAtMs', 'startedAtMs',
               'estimatedDurationMinutes', 'updatedAt'

@@ -1,4 +1,5 @@
 import { SIZE_RANK, type Bay, type Employee, type VehicleCategory, type WashOrder } from '../../types/domain';
+import { equipmentLabel } from '../../lib/equipments';
 import { getDayKey, getEmployeeCompletedToday } from '../../lib/format';
 import { type AllocationSuggestion, type OrderAllocationAnalysis, isBayCompatibleWithOrder, isWorkerAvailable, workerCoversSkills, getOrderRequirements } from './compatibility';
 
@@ -15,7 +16,7 @@ export function analyzeOrderAllocation(
   employees: Employee[],
   vehicleCategories: VehicleCategory[],
 ): OrderAllocationAnalysis {
-  const { requiredServiceIds, requiredCategoryIds, minTeamSize, maxTeamSize } =
+  const { requiredServiceIds, requiredCategoryIds, requiredEquipmentIds, minTeamSize, maxTeamSize } =
     getOrderRequirements(order);
 
   const compatibleBays = bays.filter(
@@ -41,16 +42,26 @@ export function analyzeOrderAllocation(
   );
 
   if (compatibleBays.length === 0) {
+    const equipmentBlocked =
+      requiredEquipmentIds.length > 0 &&
+      bays.some((b) =>
+        (isBayCompatibleWithOrder(b, order, vehicleCategories).reason || '').startsWith(
+          'Équipement requis manquant',
+        ),
+      );
     return {
       orderId: order.id,
       compatibleBays: [],
       eligibleWorkers,
       requiredServiceIds,
       requiredCategoryIds,
+      requiredEquipmentIds,
       minTeamSize,
       maxTeamSize,
       suggestions: [],
-      blockingReason: 'Aucune baie compatible actuellement disponible.',
+      blockingReason: equipmentBlocked
+        ? `Aucune baie ne réunit l'équipement requis (${requiredEquipmentIds.map(equipmentLabel).join(', ')}).`
+        : 'Aucune baie compatible actuellement disponible.',
     };
   }
 
@@ -61,6 +72,7 @@ export function analyzeOrderAllocation(
       eligibleWorkers,
       requiredServiceIds,
       requiredCategoryIds,
+      requiredEquipmentIds,
       minTeamSize,
       maxTeamSize,
       suggestions: [],
@@ -118,6 +130,7 @@ export function analyzeOrderAllocation(
       eligibleWorkers,
       requiredServiceIds,
       requiredCategoryIds,
+      requiredEquipmentIds,
       minTeamSize,
       maxTeamSize,
       suggestions: [],
@@ -163,6 +176,11 @@ export function analyzeOrderAllocation(
       if (bayRank === vehRank) {
         reasons.push('Gabarit optimal (préserve les grandes baies)');
       }
+      if (requiredEquipmentIds.length > 0) {
+        reasons.push(
+          `Équipement requis réuni (${requiredEquipmentIds.map(equipmentLabel).join(', ')})`,
+        );
+      }
       if (workers.every((w) => w.currentAssignmentCount === 0)) {
         reasons.push('Équipe immédiatement libre');
       }
@@ -186,6 +204,7 @@ export function analyzeOrderAllocation(
     eligibleWorkers,
     requiredServiceIds,
     requiredCategoryIds,
+    requiredEquipmentIds,
     minTeamSize,
     maxTeamSize,
     suggestions: suggestions.slice(0, 6),

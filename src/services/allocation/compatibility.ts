@@ -1,3 +1,4 @@
+import { equipmentLabel } from '../../lib/equipments';
 import { SIZE_RANK, type Bay, type Employee, type VehicleCategory, type WashOrder } from '../../types/domain';
 
 export interface AllocationSuggestion {
@@ -15,6 +16,7 @@ export interface OrderAllocationAnalysis {
   eligibleWorkers: Employee[];
   requiredServiceIds: string[];
   requiredCategoryIds: string[];
+  requiredEquipmentIds: string[];
   minTeamSize: number;
   maxTeamSize: number;
   suggestions: AllocationSuggestion[];
@@ -53,6 +55,16 @@ export function isBayCompatibleWithOrder(
     if (missingCat) {
       return { ok: false, reason: 'Prestation non prise en charge par cette baie' };
     }
+  }
+
+  const requiredEquipmentIds = getOrderRequirements(order).requiredEquipmentIds;
+  const bayEquipmentIds = bay.equipmentIds ?? [];
+  const missingEquipment = requiredEquipmentIds.filter((eid) => !bayEquipmentIds.includes(eid));
+  if (missingEquipment.length > 0) {
+    return {
+      ok: false,
+      reason: `Équipement requis manquant : ${missingEquipment.map(equipmentLabel).join(', ')}`,
+    };
   }
 
   return { ok: true };
@@ -94,5 +106,8 @@ export function getOrderRequirements(order: WashOrder) {
     minTeamSize,
     Math.min(5, ...order.servicesSnapshot.map((s) => s.requiredTeamSizeMax || 2)),
   );
-  return { requiredServiceIds, requiredCategoryIds, minTeamSize, maxTeamSize };
+  const requiredEquipmentIds = [
+    ...new Set(order.servicesSnapshot.flatMap((s) => s.requiredEquipmentIds ?? [])),
+  ];
+  return { requiredServiceIds, requiredCategoryIds, requiredEquipmentIds, minTeamSize, maxTeamSize };
 }
