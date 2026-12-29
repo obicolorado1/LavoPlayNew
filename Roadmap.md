@@ -3067,7 +3067,23 @@ motif de blocage dédié ; éditeurs laveur (segmentaire par compétence)
 et prestation (sélecteur de niveau requis) ; preset : Sékou expert
 (3) sur le shampoing sièges, requis au niveau 2. Tests **72/72** (+6).
 
-Reste §19 : quarts de travail.
+**Quarts de travail (§19, 2026-12-28)** : `Employee.schedule`
+(jours travaillés 0-6 + fenêtre horaire locale, fin ≤ début = nuit) ;
+`isWorkerOnShift` intégré à `isWorkerAvailable` (suggestions,
+assignation manuelle, compteur du centre de répartition) et
+revérifié **en transaction** à l'assignation comme à la réaffectation
+(bloquant, sauf laveur déjà affecté conservé en réaffectation) ;
+sans horaire = toujours disponible (rétrocompatible). Éditeur
+d'équipe : section quarts (jours Lun→Dim, heures, quart de nuit) ;
+`saveEmployee` assainit l'horaire et le **supprime proprement**
+(`deleteField`) quand on le désactive. Preset : Ibrahim lun-ven
+8h-17h, Sékou lun-sam 9h-18h. Tests **77/77** (+5).
+
+**Le §19 est intégralement soldé** (équipements structurés,
+compétences fines, quarts). Restent uniquement les actions externes :
+rejeu émulateur sur poste Java et `firebase deploy --only
+firestore:rules` (qui couvre désormais aussi équipements, niveaux,
+visites véhicule et horaires).
 
 **État final : Phases 0–10 terminées côté sandbox.**
 Restes (externes / poste local) : rejeu émulateur `docs/PHASE_10_QA.md` §3,
