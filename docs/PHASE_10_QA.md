@@ -239,4 +239,7 @@ build ✅ (précache 59), zéro fichier > 230 l., dépendances nettoyées et
 épinglées, lockfile versionné, TypeScript `strict` + flags bonus activés (A4 soldée),
 suite émulateur A2 codée (23 tests, rejeu sur poste Java restant, §3.1).
 Les seuls restes sont des actions poste local / externes : rejeu émulateur (§3)
-et déploiement des règles Firestore.
+et déploiement des règles Firestore. Le `README.md` a été synchronisé avec
+l'état final le 2026-12-28 (Gate G1 tranchée, scripts dont `test:emulator`,
+procédure de déploiement rules-first) ; balayage final sans TODO ni
+`console.log` dans `src/`, et aucune trace du projet émulateur dans le bundle.

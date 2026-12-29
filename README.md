@@ -18,20 +18,27 @@ en **XOF entiers**.
   (`onSnapshot`), règles `firestore.rules` (isolation par station)
 - **Hors ligne / PWA** : `vite-plugin-pwa` (manifest, service worker),
   Dexie/IndexedDB (brouillons de lavage avec clé d'idempotence, cache catalogue)
-- **Tests** : Vitest (moteur métier pur : file, affectation, workflow)
+- **Tests** : Vitest — 80 tests unitaires du moteur métier pur (file,
+  affectation, workflow, prix, caisse, hors-ligne, véhicules) + suite
+  émulateur `emulator-tests/` (23 tests transactionnels et de règles,
+  exécution sur poste Java ≥ 21)
 
-⚠️ **Décision en attente (Gate G1, Phase 1)** : la stack de référence du
-cahier prévoit un backend Node + Neon PostgreSQL. L'application actuelle
-fonctionne entièrement sur Firebase. Aucune migration n'est engagée sans
-validation explicite — voir l'audit Phase 0 (§8).
+✅ **Gate G1 tranchée (Phase 0 — Option A)** : la stack de référence du
+cahier prévoyait un backend Node + Neon PostgreSQL ; l'audit a conclu au
+maintien de **Firebase Auth + Firestore**, durci ensuite phase par phase
+(revérifications transactionnelles côté données, règles par station et
+par rôle, TypeScript `strict` complet). Aucune migration PostgreSQL n'est
+engagée — voir l'audit Phase 0 (§8 et addendum).
 
 ## Démarrage
 
-Prérequis : Node 22+ (ou Bun). Le lockfile historique est `bun.lock` ;
-avec npm, l'installation stricte échoue sur un conflit de peers, utiliser :
+Prérequis : Node ≥ 22 (voir `engines` dans `package.json`). Le lockfile
+npm est versionné (`package-lock.json`) ; `bun.lock` reste présent pour
+Bun. Avec npm, l'installation stricte échoue sur un conflit de peers
+connu, utiliser :
 
 ```bash
-npm install --legacy-peer-deps   # ou : bun install
+npm install --legacy-peer-deps   # équivalent Bun : bun install
 npm run dev                      # http://localhost:3000
 ```
 
@@ -47,7 +54,23 @@ connexion s'affichera mais aucune donnée station ne sera chargée.
 | `npm run build` | Build production + génération du service worker PWA |
 | `npm run preview` | Prévisualiser le build |
 | `npm run lint` | Vérification de types (`tsc --noEmit`) |
-| `npm test` | Tests Vitest du moteur métier (file, affectation, workflow) |
+| `npm test` | Tests Vitest du moteur métier (80 tests) |
+| `npm run test:emulator` | Rejeu émulateur complet — **Java ≥ 21 requis** sur le poste (23 tests ; voir `docs/PHASE_10_QA.md` §3) |
+
+## Mise en production
+
+```bash
+firebase deploy --only firestore:rules   # 1. règles d'abord
+npm run build                            # 2. build PWA
+firebase deploy --only hosting           # 3. hébergement
+```
+
+⚠️ Les règles actuelles couvrent les champs ajoutés par les dernières
+phases (`equipmentIds`, `skillLevels`/`requiredSkillLevel`, `schedule`,
+`visitCount`, icônes/images de catégories…). Tant qu'elles ne sont pas
+déployées, les écritures de ces champs sont refusées en production
+(erreur lisible, aucune perte de données) : **déployez les règles avant
+de publier un build qui les écrit**.
 
 ## Structure
 
@@ -58,7 +81,7 @@ src/
 ├── context/    # authentification, données station temps réel, thème
 ├── components/ # layout + UI réutilisable
 ├── lib/        # firebase, Dexie hors ligne, formatage, Motion, plans SaaS
-└── types/      # modèle métier partagé (domain.ts)
+└── types/      # modèle métier partagé (types/domain/)
 ```
 
 Règles de sécurité des données : voir [`security_spec.md`](./security_spec.md) ;

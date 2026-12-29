@@ -3142,3 +3142,10 @@ boutons ↑↓ inchangés pour le mobile, où le glisser HTML5 ne se déclenche
 pas. Tests unitaires **80/80** (+3 file), cas émulateur d'échange ajouté
 (suite à 23 tests). Lint/build ✅. Aucune règle nouvelle : le swap
 n'écrit que `queueSequence`, déjà autorisé.
+
+**README synchronisé avec l'état final (2026-12-28)** : Gate G1 présentée
+comme tranchée (Option A), compteurs de tests réels (80 unitaires +
+23 émulateur), script `test:emulator` documenté, lockfile npm versionné,
+et nouvelle section « Mise en production » (règles Firestore d'abord,
+puis build et hosting). Balayage final : 0 TODO/`console.log` dans `src/`,
+aucune trace de l'émulateur dans le bundle de production.
