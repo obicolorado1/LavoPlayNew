@@ -6,17 +6,28 @@ function escapeCsvCell(value: unknown): string {
   return raw;
 }
 
+/**
+ * Contenu CSV complet : BOM UTF-8 (accents corrects dans Excel),
+ * séparateur `;`, lignes CRLF. Fonction pure — le téléchargement
+ * navigateur (`exportToCsv`) n'est qu'un habillage.
+ */
+export function buildCsvContent(
+  headers: string[],
+  rows: (string | number | boolean | null | undefined)[][],
+): string {
+  const lines = [
+    headers.map(escapeCsvCell).join(';'),
+    ...rows.map((r) => r.map(escapeCsvCell).join(';')),
+  ];
+  return `\uFEFF${lines.join('\r\n')}`;
+}
+
 export function exportToCsv(
   filename: string,
   headers: string[],
   rows: (string | number | boolean | null | undefined)[][],
 ): void {
-  const lines = [
-    headers.map(escapeCsvCell).join(';'),
-    ...rows.map((r) => r.map(escapeCsvCell).join(';')),
-  ];
-  // Add UTF-8 BOM for proper French accents in Excel
-  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([buildCsvContent(headers, rows)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

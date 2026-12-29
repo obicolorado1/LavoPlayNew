@@ -9,7 +9,7 @@ hygiène dépendances, et rejeu concurrence sous émulateur Firestore
 | Contrôle | Résultat |
 |---|---|
 | `npm run lint` (`tsc --noEmit`) | ✅ aucune erreur |
-| `npm test` (Vitest) | ✅ **97/97** — pricing 13, assignmentValidation 13, allocation 19, queue 9, paymentMath 6, washWorkflow 5, pendingDraftsSyncPolicy 10, vehicleLabel 5, categoryVisuals 5, format 9, equipments 3 (+ suite §19 : équipements, niveaux, quarts) |
+| `npm test` (Vitest) | ✅ **122/122** — pricing 13, assignmentValidation 13, allocation 19, queue 9, paymentMath 6, washWorkflow 5, pendingDraftsSyncPolicy 10, vehicleLabel 5, categoryVisuals 5, format 9, equipments 3, pinCrypto 6, csvExport 5, managerPermissions 4, saasPlans 10 (+ suite §19 : équipements, niveaux, quarts) |
 | `npm run build` | ✅ précache **58 entrées** (5589.72 KiB), chunks vendor/lazy séparés |
 | Fichiers > 230 lignes | ✅ **0** (plus gros : 228 l.) |
 | TODO/FIXME réels dans `src/` | ✅ 0 (une seule chaîne `INV-XXXX-XXXX` de placeholder) |
@@ -234,7 +234,7 @@ permet de vérifier les documents créés). Points d'attention :
 
 ## 5. Verdict
 
-Phases **0 à 10 bouclées côté sandbox** : lint ✅, tests 97/97 ✅,
+Phases **0 à 10 bouclées côté sandbox** : lint ✅, tests 122/122 ✅,
 build ✅ (précache 59), zéro fichier > 230 l., dépendances nettoyées et
 épinglées, lockfile versionné, TypeScript `strict` + flags bonus activés (A4 soldée),
 suite émulateur A2 codée (23 tests, rejeu sur poste Java restant, §3.1).
