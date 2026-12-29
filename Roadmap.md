@@ -3168,3 +3168,14 @@ de jour) et `src/lib/equipments.test.ts` (3 tests : les 8 identifiants
 figés du catalogue — toute renomination casserait les données
 persistées — unicité, libellés, repli de `equipmentLabel`). Tests
 **97/97**, lint/build ✅.
+
+**Correctif installation PWA + icônes optimisées (§15, 2026-12-28)** :
+`usePWAInstall` consomme désormais toujours l'événement
+`beforeinstallprompt` (usage unique : après un refus, un second
+`prompt()` lèverait `InvalidStateError`) avec garde `try/catch` — le
+bouton disparaît jusqu'au prochain événement. Les quatre icônes PNG du
+manifest sont requantifiées en palette 256 couleurs (Pillow, contrôle
+visuel avant/après à l'identique) : maskable 512 de 606 à 7,3 Ko, 512
+de 197 à 10,2 Ko, 192 de 34,5 à 3,3 Ko, apple-touch de 31,1 à 3,0 Ko.
+Précache du service worker : 5615 → 4771 KiB (−15 % au premier
+téléchargement). Lint ✅, 97/97 ✅, build ✅.

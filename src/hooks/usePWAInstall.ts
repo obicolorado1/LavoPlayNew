@@ -39,14 +39,23 @@ export function usePWAInstall() {
 
   const install = async () => {
     if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
+    try {
+      // L'événement beforeinstallprompt est à usage unique : après le
+      // choix (accepté ou refusé), il ne peut plus être réaffiché et un
+      // second prompt() lèverait InvalidStateError — on le consomme donc
+      // toujours, et le bouton disparaît jusqu'au prochain événement.
+      await deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setIsInstalled(true);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
       setDeferredPrompt(null);
-      return true;
     }
-    return false;
   };
 
   return {
