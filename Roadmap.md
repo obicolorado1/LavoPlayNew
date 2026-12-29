@@ -3187,3 +3187,15 @@ les variantes Motion inutilisées `springSmooth`, `scaleIn`,
 `buttonPress`, `cardHover` (conservés : `fastEase`, `fadeIn`, `slideUp`,
 `staggerContainer`, réellement consommés) ; `WEBMASTER_PATH` désexporté
 (usage interne seul dans `lazyViews`). Lint ✅, 97/97 ✅, build ✅.
+
+**Logiques pures critiques couvertes (2026-12-28)** : `pinCrypto`
+(6 tests — sel aléatoire, déterminisme et trim du SHA-256 salé,
+vérification constante et gardes de format 5 chiffres), export CSV
+extrait en `buildCsvContent` pur (5 tests — BOM UTF-8, séparateur `;`,
+CRLF, échappement `;`/`,`/`"`/sauts de ligne pour Excel FR ; le
+téléchargement des écrans facturation/audit est inchangé), matrice de
+permissions manager (4 tests — 10 clés exactes, sémantique figée des
+presets FULL/SHIFT_LEAD/CASHIER), verrouillage d'abonnement SaaS
+(10 tests — prix par cycle, limites effectives, jours d'essai, raisons
+de verrouillage aux bornes d'échéance strictes, quota multi-stations du
+meilleur forfait, compteur mensuel). Tests **122/122**, lint/build ✅.
